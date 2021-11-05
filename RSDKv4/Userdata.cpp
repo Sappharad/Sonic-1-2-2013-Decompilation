@@ -131,8 +131,8 @@ void InitUserdata()
     sprintf(modsPath, "%s", BASE_PATH);
 
 #if RETRO_PLATFORM == RETRO_OSX
-    sprintf(gamePath, "%s/RSDKv4", getResourcesPath());
-    sprintf(modsPath, "%s/RSDKv4/", getResourcesPath());
+    sprintf(gamePath, "%s", getResourcesPath());
+    sprintf(modsPath, "%s/", getResourcesPath());
 
     mkdir(gamePath, 0777);
 #elif RETRO_PLATFORM == RETRO_ANDROID
