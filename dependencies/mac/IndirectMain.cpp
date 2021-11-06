@@ -8,6 +8,8 @@ int actualMain(int argc, const char * argv[]){
     }
 
     Engine.Init();
+    float screenScale = getMacScreenScale();
+    glViewport(0, 0, displaySettings.width*screenScale, displaySettings.height*screenScale);
     Engine.Run();
 
     return 0;

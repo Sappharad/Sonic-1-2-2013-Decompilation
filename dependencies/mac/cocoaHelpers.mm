@@ -1,5 +1,6 @@
 #ifdef __APPLE__
 
+#import <AppKit/AppKit.h>
 #import <Foundation/Foundation.h>
 #include "cocoaHelpers.hpp"
 #include <sys/stat.h>
@@ -25,5 +26,9 @@ const char* getResourcesPath(void)
         }
         return (char*)[gameData UTF8String];
     }
+}
+
+const float getMacScreenScale(void){
+    return NSScreen.mainScreen.backingScaleFactor;
 }
 #endif
