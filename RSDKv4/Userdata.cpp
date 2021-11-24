@@ -1,5 +1,12 @@
 #include "RetroEngine.hpp"
 
+// #if defined(__SWITCH__)
+//     #include "filesystem.hpp"
+//     #define STD_FILESYSTEM ghc::filesystem
+// #else
+#define STD_FILESYSTEM std::filesystem
+// #endif
+
 int globalVariablesCount;
 int globalVariables[GLOBALVAR_COUNT];
 char globalVariableNames[GLOBALVAR_COUNT][0x20];
@@ -27,7 +34,7 @@ bool vsPlaying   = false;
 
 int sendCounter = 0;
 
-#if RETRO_PLATFORM == RETRO_OSX || RETRO_PLATFORM == RETRO_LINUX
+#if RETRO_PLATFORM == RETRO_OSX
 #include <sys/stat.h>
 #include <sys/types.h>
 #endif
@@ -42,29 +49,10 @@ bool disableFocusPause_Config = false;
 
 bool useSGame = false;
 
-#if RETRO_PLATFORM == RETRO_LINUX
-std::string getXDGDataPath()
-{
-    std::string path;
-    char const *dataHome = getenv("XDG_DATA_HOME");
-    if (dataHome == NULL) {
-        char const *home = getenv("HOME");
-        path += home;
-        path += "/.local/share";
-    }
-    else {
-        path += dataHome;
-    }
-    path += "/RSDKv4";
-    return path;
-}
-#endif
-
 bool ReadSaveRAMData()
 {
     useSGame = false;
     char buffer[0x180];
-#if RETRO_USE_MOD_LOADER
 #if RETRO_PLATFORM == RETRO_UWP
     if (!usingCWD)
         sprintf(buffer, "%s/%sSData.bin", redirectSave ? modsPath : getResourcesPath(), savePath);
@@ -74,29 +62,12 @@ bool ReadSaveRAMData()
     sprintf(buffer, "%s/%sSData.bin", redirectSave ? modsPath : gamePath, savePath);
 #elif RETRO_PLATFORM == RETRO_iOS
     sprintf(buffer, "%s/%sSData.bin", redirectSave ? modsPath : getDocumentsPath(), savePath);
-#elif RETRO_PLATFORM == RETRO_LINUX
-    sprintf(buffer, "%s/%sSData.bin", redirectSave ? modsPath : getXDGDataPath().c_str(), savePath);
 #else
     sprintf(buffer, "%s%sSData.bin", redirectSave ? modsPath : gamePath, savePath);
-#endif
-#else
-#if RETRO_PLATFORM == RETRO_UWP
-    if (!usingCWD)
-        sprintf(buffer, "%s/%sSData.bin", getResourcesPath(), savePath);
-    else
-        sprintf(buffer, "%s%sSData.bin", gamePath, savePath);
-#elif RETRO_PLATFORM == RETRO_OSX
-    sprintf(buffer, "%s/%sSData.bin", gamePath, savePath);
-#elif RETRO_PLATFORM == RETRO_iOS
-    sprintf(buffer, "%s/%sSData.bin", getDocumentsPath(), savePath);
-#else
-    sprintf(buffer, "%s%sSData.bin", gamePath, savePath);
-#endif
 #endif
 
     FileIO *saveFile = fOpen(buffer, "rb");
     if (!saveFile) {
-#if RETRO_USE_MOD_LOADER
 #if RETRO_PLATFORM == RETRO_UWP
         if (!usingCWD)
             sprintf(buffer, "%s/%sSGame.bin", redirectSave ? modsPath : getResourcesPath(), savePath);
@@ -106,24 +77,8 @@ bool ReadSaveRAMData()
         sprintf(buffer, "%s/%sSGame.bin", redirectSave ? modsPath : gamePath, savePath);
 #elif RETRO_PLATFORM == RETRO_iOS
         sprintf(buffer, "%s/%sSGame.bin", redirectSave ? modsPath : getDocumentsPath(), savePath);
-#elif RETRO_PLATFORM == RETRO_LINUX
-        sprintf(buffer, "%s/%sSGame.bin", redirectSave ? modsPath : getXDGDataPath().c_str(), savePath);
 #else
         sprintf(buffer, "%s%sSGame.bin", redirectSave ? modsPath : gamePath, savePath);
-#endif
-#else
-#if RETRO_PLATFORM == RETRO_UWP
-        if (!usingCWD)
-            sprintf(buffer, "%s/%sSGame.bin", getResourcesPath(), savePath);
-        else
-            sprintf(buffer, "%s%sSGame.bin", gamePath, savePath);
-#elif RETRO_PLATFORM == RETRO_OSX
-        sprintf(buffer, "%s/%sSGame.bin", gamePath, savePath);
-#elif RETRO_PLATFORM == RETRO_iOS
-        sprintf(buffer, "%s/%sSGame.bin", getDocumentsPath(), savePath);
-#else
-        sprintf(buffer, "%s%sSGame.bin", gamePath, savePath);
-#endif
 #endif
 
         saveFile = fOpen(buffer, "rb");
@@ -139,9 +94,7 @@ bool ReadSaveRAMData()
 bool WriteSaveRAMData()
 {
     char buffer[0x180];
-
     if (!useSGame) {
-#if RETRO_USE_MOD_LOADER
 #if RETRO_PLATFORM == RETRO_UWP
         if (!usingCWD)
             sprintf(buffer, "%s/%sSData.bin", redirectSave ? modsPath : getResourcesPath(), savePath);
@@ -151,28 +104,11 @@ bool WriteSaveRAMData()
         sprintf(buffer, "%s/%sSData.bin", redirectSave ? modsPath : gamePath, savePath);
 #elif RETRO_PLATFORM == RETRO_iOS
         sprintf(buffer, "%s/%sSData.bin", redirectSave ? modsPath : getDocumentsPath(), savePath);
-#elif RETRO_PLATFORM == RETRO_LINUX
-        sprintf(buffer, "%s/%sSData.bin", redirectSave ? modsPath : getXDGDataPath().c_str(), savePath);
 #else
         sprintf(buffer, "%s%sSData.bin", redirectSave ? modsPath : gamePath, savePath);
 #endif
-#else
-#if RETRO_PLATFORM == RETRO_UWP
-        if (!usingCWD)
-            sprintf(buffer, "%s/%sSData.bin", getResourcesPath(), savePath);
-        else
-            sprintf(buffer, "%s%sSData.bin", gamePath, savePath);
-#elif RETRO_PLATFORM == RETRO_OSX
-        sprintf(buffer, "%s/%sSData.bin", gamePath, savePath);
-#elif RETRO_PLATFORM == RETRO_iOS
-        sprintf(buffer, "%s/%sSData.bin", getDocumentsPath(), savePath);
-#else
-        sprintf(buffer, "%s%sSData.bin", gamePath, savePath);
-#endif
-#endif
     }
     else {
-#if RETRO_USE_MOD_LOADER
 #if RETRO_PLATFORM == RETRO_UWP
         if (!usingCWD)
             sprintf(buffer, "%s/%sSGame.bin", redirectSave ? modsPath : getResourcesPath(), savePath);
@@ -182,24 +118,8 @@ bool WriteSaveRAMData()
         sprintf(buffer, "%s/%sSGame.bin", redirectSave ? modsPath : gamePath, savePath);
 #elif RETRO_PLATFORM == RETRO_iOS
         sprintf(buffer, "%s/%sSGame.bin", redirectSave ? modsPath : getDocumentsPath(), savePath);
-#elif RETRO_PLATFORM == RETRO_LINUX
-        sprintf(buffer, "%s/%sSGame.bin", redirectSave ? modsPath : getXDGDataPath().c_str(), savePath);
 #else
         sprintf(buffer, "%s%sSGame.bin", redirectSave ? modsPath : gamePath, savePath);
-#endif
-#else
-#if RETRO_PLATFORM == RETRO_UWP
-        if (!usingCWD)
-            sprintf(buffer, "%s/%sSGame.bin", getResourcesPath(), savePath);
-        else
-            sprintf(buffer, "%s%sSGame.bin", gamePath, savePath);
-#elif RETRO_PLATFORM == RETRO_OSX
-        sprintf(buffer, "%s/%sSGame.bin", gamePath, savePath);
-#elif RETRO_PLATFORM == RETRO_iOS
-        sprintf(buffer, "%s/%sSGame.bin", getDocumentsPath(), savePath);
-#else
-        sprintf(buffer, "%s%sSGame.bin", gamePath, savePath);
-#endif
 #endif
     }
 
@@ -215,20 +135,13 @@ void InitUserdata()
 {
     // userdata files are loaded from this directory
     sprintf(gamePath, "%s", BASE_PATH);
-#if RETRO_USE_MOD_LOADER
     sprintf(modsPath, "%s", BASE_PATH);
-#endif
 
 #if RETRO_PLATFORM == RETRO_OSX
-    sprintf(gamePath, "%s", getResourcesPath());
-    sprintf(modsPath, "%s/", getResourcesPath());
+    sprintf(gamePath, "%s/RSDKv4", getResourcesPath());
+    sprintf(modsPath, "%s/RSDKv4/", getResourcesPath());
 
     mkdir(gamePath, 0777);
-#elif RETRO_PLATFORM == RETRO_LINUX
-    sprintf(gamePath, "%s", getXDGDataPath().c_str());
-    sprintf(modsPath, "%s/", getXDGDataPath().c_str());
-
-    mkdir(getXDGDataPath().c_str(), 0755);
 #elif RETRO_PLATFORM == RETRO_ANDROID
     {
         char buffer[0x200];
@@ -242,9 +155,7 @@ void InitUserdata()
         strcpy(buffer, env->GetStringUTFChars((jstring)ret, NULL));
 
         sprintf(gamePath, "%s", buffer);
-#if RETRO_USE_MOD_LOADER
         sprintf(modsPath, "%s", buffer);
-#endif
 
         env->DeleteLocalRef(activity);
         env->DeleteLocalRef(cls);
@@ -259,8 +170,6 @@ void InitUserdata()
         sprintf(buffer, "%ssettings.ini", gamePath);
 #elif RETRO_PLATFORM == RETRO_OSX || RETRO_PLATFORM == RETRO_ANDROID
     sprintf(buffer, "%s/settings.ini", gamePath);
-#elif RETRO_PLATFORM == RETRO_LINUX
-    sprintf(buffer, "%s/settings.ini", getXDGDataPath().c_str());
 #else
     sprintf(buffer, BASE_PATH "settings.ini");
 #endif
@@ -277,15 +186,12 @@ void InitUserdata()
         ini.SetInteger("Dev", "StartingPlayer", Engine.startPlayer = 255);
         ini.SetInteger("Dev", "StartingSaveFile", Engine.startSave = 255);
         ini.SetInteger("Dev", "FastForwardSpeed", Engine.fastForwardSpeed = 8);
-        Engine.startList_Game  = Engine.startList;
-        Engine.startStage_Game = Engine.startStage;
-
         ini.SetBool("Dev", "UseHQModes", Engine.useHQModes = true);
         ini.SetString("Dev", "DataFile", (char *)"Data.rsdk");
         StrCopy(Engine.dataFile[0], "Data.rsdk");
         if (!StrComp(Engine.dataFile[1], "")) {
             ini.SetString("Dev", "DataFile2", (char *)"Data2.rsdk");
-            StrCopy(Engine.dataFile[1], "Data2.rsdk");
+            StrCopy(Engine.dataFile[2], "Data2.rsdk");
         }
         if (!StrComp(Engine.dataFile[2], "")) {
             ini.SetString("Dev", "DataFile3", (char *)"Data3.rsdk");
@@ -302,15 +208,13 @@ void InitUserdata()
         ini.SetBool("Game", "DisableFocusPause", disableFocusPause = false);
         disableFocusPause_Config = disableFocusPause;
 
-#if RETRO_USE_NETWORKING
-        ini.SetString("Network", "Host", (char *)"127.0.0.1");
-        StrCopy(networkHost, "127.0.0.1");
-        ini.SetInteger("Network", "Port", networkPort = 50);
-#endif
-
         ini.SetBool("Window", "FullScreen", Engine.startFullScreen = DEFAULT_FULLSCREEN);
         ini.SetBool("Window", "Borderless", Engine.borderless = false);
+        #if RETRO_PLATFORM == RETRO_SWITCH
+        ini.SetBool("Window", "VSync", Engine.vsync = true);
+        #else
         ini.SetBool("Window", "VSync", Engine.vsync = false);
+        #endif
         ini.SetInteger("Window", "ScalingMode", Engine.scalingMode = 0);
         ini.SetInteger("Window", "WindowScale", Engine.windowScale = 2);
         ini.SetInteger("Window", "ScreenWidth", SCREEN_XSIZE_CONFIG = DEFAULT_SCREEN_XSIZE);
@@ -422,14 +326,11 @@ void InitUserdata()
         if (!ini.GetBool("Dev", "UseHQModes", &Engine.useHQModes))
             Engine.useHQModes = true;
 
-        Engine.startList_Game  = Engine.startList;
-        Engine.startStage_Game = Engine.startStage;
-
         if (!ini.GetString("Dev", "DataFile", Engine.dataFile[0]))
             StrCopy(Engine.dataFile[0], "Data.rsdk");
         if (!StrComp(Engine.dataFile[1], "")) {
-            if (!ini.GetString("Dev", "DataFile2", Engine.dataFile[1]))
-                StrCopy(Engine.dataFile[1], "");
+            ini.SetString("Dev", "DataFile2", (char *)"Data2.rsdk");
+            StrCopy(Engine.dataFile[2], "Data2.rsdk");
         }
         if (!StrComp(Engine.dataFile[2], "")) {
             if (!ini.GetString("Dev", "DataFile3", Engine.dataFile[2]))
@@ -461,7 +362,11 @@ void InitUserdata()
         if (!ini.GetBool("Window", "Borderless", &Engine.borderless))
             Engine.borderless = false;
         if (!ini.GetBool("Window", "VSync", &Engine.vsync))
+            #if RETRO_PLATFORM == RETRO_SWITCH
+            Engine.vsync = true;
+            #else
             Engine.vsync = false;
+            #endif
         if (!ini.GetInteger("Window", "ScalingMode", &Engine.scalingMode))
             Engine.scalingMode = 0;
         if (!ini.GetInteger("Window", "WindowScale", &Engine.windowScale))
@@ -663,8 +568,6 @@ void InitUserdata()
         sprintf(buffer, "%sUData.bin", gamePath);
 #elif RETRO_PLATFORM == RETRO_OSX
     sprintf(buffer, "%s/UData.bin", gamePath);
-#elif RETRO_PLATFORM == RETRO_LINUX
-    sprintf(buffer, "%s/UData.bin", getXDGDataPath().c_str());
 #else
     sprintf(buffer, "%sUData.bin", gamePath);
 #endif
@@ -740,7 +643,7 @@ void writeSettings()
     ini.SetBool("Window", "Borderless", Engine.borderless);
     ini.SetComment("Window", "VSComment", "Determines if VSync will be active or not");
     ini.SetBool("Window", "VSync", Engine.vsync);
-    ini.SetComment("Window", "SMComment", "Determines what scaling is used. 0 is nearest neighbour, 1 is linear.");
+    ini.SetComment("Window", "SMComment", "Determines what scaling is used. 0 is nearest neighbour and 1 is integer scale.");
     ini.SetInteger("Window", "ScalingMode", Engine.scalingMode);
     ini.SetComment("Window", "WSComment", "How big the window will be");
     ini.SetInteger("Window", "WindowScale", Engine.windowScale);
@@ -821,8 +724,6 @@ void writeSettings()
         sprintf(buffer, "%ssettings.ini", gamePath);
 #elif RETRO_PLATFORM == RETRO_OSX
     sprintf(buffer, "%s/settings.ini", gamePath);
-#elif RETRO_PLATFORM == RETRO_LINUX
-    sprintf(buffer, "%s/settings.ini", getXDGDataPath().c_str());
 #else
     sprintf(buffer, "%ssettings.ini", gamePath);
 #endif
@@ -833,7 +734,6 @@ void writeSettings()
 void ReadUserdata()
 {
     char buffer[0x100];
-#if RETRO_USE_MOD_LOADER
 #if RETRO_PLATFORM == RETRO_UWP
     if (!usingCWD)
         sprintf(buffer, "%s/%sUData.bin", redirectSave ? modsPath : getResourcesPath(), savePath);
@@ -843,24 +743,8 @@ void ReadUserdata()
     sprintf(buffer, "%s/%sUData.bin", redirectSave ? modsPath : gamePath, savePath);
 #elif RETRO_PLATFORM == RETRO_iOS
     sprintf(buffer, "%s/%sUData.bin", redirectSave ? modsPath : getDocumentsPath(), savePath);
-#elif RETRO_PLATFORM == RETRO_LINUX
-    sprintf(buffer, "%s/%sUData.bin", redirectSave ? modsPath : getXDGDataPath().c_str(), savePath);
 #else
     sprintf(buffer, "%s%sUData.bin", redirectSave ? modsPath : gamePath, savePath);
-#endif
-#else
-#if RETRO_PLATFORM == RETRO_UWP
-    if (!usingCWD)
-        sprintf(buffer, "%s/%sUData.bin", getResourcesPath(), savePath);
-    else
-        sprintf(buffer, "%s%sUData.bin", gamePath, savePath);
-#elif RETRO_PLATFORM == RETRO_OSX
-    sprintf(buffer, "%s/%sUData.bin", gamePath, savePath);
-#elif RETRO_PLATFORM == RETRO_iOS
-    sprintf(buffer, "%s/%sUData.bin", getDocumentsPath(), savePath);
-#else
-    sprintf(buffer, "%s%sUData.bin", gamePath, savePath);
-#endif
 #endif
     FileIO *userFile = fOpen(buffer, "rb");
     if (!userFile)
@@ -888,7 +772,6 @@ void ReadUserdata()
 void WriteUserdata()
 {
     char buffer[0x100];
-#if RETRO_USE_MOD_LOADER
 #if RETRO_PLATFORM == RETRO_UWP
     if (!usingCWD)
         sprintf(buffer, "%s/%sUData.bin", redirectSave ? modsPath : getResourcesPath(), savePath);
@@ -898,26 +781,9 @@ void WriteUserdata()
     sprintf(buffer, "%s/%sUData.bin", redirectSave ? modsPath : gamePath, savePath);
 #elif RETRO_PLATFORM == RETRO_iOS
     sprintf(buffer, "%s/%sUData.bin", redirectSave ? modsPath : getDocumentsPath(), savePath);
-#elif RETRO_PLATFORM == RETRO_LINUX
-    sprintf(buffer, "%s/%sUData.bin", redirectSave ? modsPath : getXDGDataPath().c_str(), savePath);
 #else
     sprintf(buffer, "%s%sUData.bin", redirectSave ? modsPath : gamePath, savePath);
 #endif
-#else
-#if RETRO_PLATFORM == RETRO_UWP
-    if (!usingCWD)
-        sprintf(buffer, "%s/%sUData.bin", getResourcesPath(), savePath);
-    else
-        sprintf(buffer, "%s%sUData.bin", gamePath, savePath);
-#elif RETRO_PLATFORM == RETRO_OSX
-    sprintf(buffer, "%s/%sUData.bin", gamePath, savePath);
-#elif RETRO_PLATFORM == RETRO_iOS
-    sprintf(buffer, "%s/%sUData.bin", getDocumentsPath(), savePath);
-#else
-    sprintf(buffer, "%s%sUData.bin", gamePath, savePath);
-#endif
-#endif
-
     FileIO *userFile = fOpen(buffer, "wb");
     if (!userFile)
         return;
@@ -1053,7 +919,7 @@ void Connect2PVS(int *gameLength, int *itemMode)
     matchValueReadPos      = 0;
     matchValueWritePos     = 0;
 #if RETRO_USE_NETWORKING
-    Engine.gameMode = ENGINE_CONNECT2PVS;
+    Engine.gameMode        = ENGINE_CONNECT2PVS;
 #endif
     // PauseSound();
     // actual connection code
@@ -1081,20 +947,20 @@ void Disconnect2PVS()
 #endif
     }
 }
-void SendEntity(int *entityID, int *verify)
+void SendEntity(int *entityID, void *unused)
 {
     if (!sendCounter) {
         multiplayerDataOUT.type = 1;
         memcpy(multiplayerDataOUT.data, &objectEntityList[*entityID], sizeof(Entity));
         if (Engine.onlineActive) {
 #if RETRO_USE_NETWORKING
-            sendData(*verify);
+            sendData();
 #endif
         }
     }
     sendCounter = (sendCounter + 1) % 2;
 }
-void SendValue(int *value, int *verify)
+void SendValue(int *value, void *unused)
 {
     // printLog("Attempting to send value (%d) (%d)", *dataSlot, *value);
 
@@ -1102,17 +968,17 @@ void SendValue(int *value, int *verify)
     multiplayerDataOUT.data[0] = *value;
     if (Engine.onlineActive) {
 #if RETRO_USE_NETWORKING
-        sendData(*verify);
+        sendData();
 #endif
     }
 }
-bool receiveReady = false;
+bool recieveReady = false;
 void ReceiveEntity(int *entityID, int *incrementPos)
 {
     // printLog("Attempting to receive entity (%d) (%d)", *clearOnReceive, *entityID);
 
-    if (Engine.onlineActive && receiveReady) {
-        // receiveReady = false;
+    if (Engine.onlineActive && recieveReady) {
+        // recieveReady = false;
         if (*incrementPos == 1) {
             if (multiplayerDataIN.type == 1) {
                 memcpy(&objectEntityList[*entityID], multiplayerDataIN.data, sizeof(Entity));
@@ -1128,8 +994,8 @@ void ReceiveValue(int *value, int *incrementPos)
 {
     // printLog("Attempting to receive value (%d) (%d)", *incrementPos, *value);
 
-    if (Engine.onlineActive && receiveReady) {
-        // receiveReady = false;
+    if (Engine.onlineActive && recieveReady) {
+        // recieveReady = false;
         if (*incrementPos == 1) {
             if (matchValueReadPos != matchValueWritePos) {
                 *value = matchValueData[matchValueReadPos];
@@ -1157,7 +1023,7 @@ void TransmitGlobal(int *globalValue, const char *globalName)
 
 void receive2PVSData(MultiplayerData *data)
 {
-    receiveReady = true;
+    recieveReady = true;
     switch (data->type) {
         case 0: matchValueData[matchValueWritePos++] = data->data[0]; break;
         case 1:
@@ -1170,7 +1036,7 @@ void receive2PVSData(MultiplayerData *data)
 
 void receive2PVSMatchCode(int code)
 {
-    receiveReady = true;
+    recieveReady = true;
     code &= 0x00000FF0;
     code |= 0x00001000 * vsPlayerID;
     matchValueData[matchValueWritePos++] = code;
@@ -1183,9 +1049,7 @@ void receive2PVSMatchCode(int code)
     CREATE_ENTITY(RetroGameLoop); // hack
     if (Engine.gameDeviceType == RETRO_MOBILE)
         CREATE_ENTITY(VirtualDPad);
-#if RETRO_USE_NETWORKING
-    CREATE_ENTITY(MultiplayerHandler);
-#endif
+    // CREATE_ENTITY(MultiplayerHandler);
 }
 
 void ShowPromoPopup(int *id, const char *popupName) { printLog("Attempting to show promo popup: \"%s\" (%d)", popupName, id ? *id : 0); }
@@ -1220,16 +1084,34 @@ void FileExists(int *unused, const char *filePath)
 
 void SetScreenWidth(int *width, int *unused)
 {
-    SCREEN_XSIZE_CONFIG = *width;
+    SCREEN_XSIZE = *width;
 #if RETRO_PLATFORM != RETRO_ANDROID
-    SetScreenDimensions(SCREEN_XSIZE_CONFIG * Engine.windowScale, SCREEN_YSIZE * Engine.windowScale);
+    SetScreenDimensions(SCREEN_XSIZE * Engine.windowScale, SCREEN_YSIZE * Engine.windowScale);
+
+#if RETRO_SOFTWARE_RENDER
+    if (Engine.frameBuffer)
+        delete[] Engine.frameBuffer;
+    if (Engine.frameBuffer2x)
+        delete[] Engine.frameBuffer2x;
+
+    Engine.frameBuffer   = new ushort[GFX_LINESIZE * SCREEN_YSIZE];
+    Engine.frameBuffer2x = new ushort[GFX_LINESIZE_DOUBLE * (SCREEN_YSIZE * 2)];
+    memset(Engine.frameBuffer, 0, (GFX_LINESIZE * SCREEN_YSIZE) * sizeof(ushort));
+    memset(Engine.frameBuffer2x, 0, GFX_LINESIZE_DOUBLE * (SCREEN_YSIZE * 2) * sizeof(ushort));
 #endif
+    if (Engine.texBuffer)
+        delete[] Engine.texBuffer;
+
+    Engine.texBuffer = new uint[GFX_LINESIZE * SCREEN_YSIZE];
+    memset(Engine.texBuffer, 0, (GFX_LINESIZE * SCREEN_YSIZE) * sizeof(uint));
+#endif
+
 #if RETRO_USING_SDL2
-    InitRenderDevice();
+    SDL_SetWindowSize(Engine.window, SCREEN_XSIZE * Engine.windowScale, SCREEN_YSIZE * Engine.windowScale);
 #endif
 
 #if RETRO_USING_OPENGL
-    displaySettings.width   = SCREEN_XSIZE_CONFIG * Engine.windowScale;
+    displaySettings.width   = SCREEN_XSIZE * Engine.windowScale;
     displaySettings.height  = SCREEN_YSIZE * Engine.windowScale;
     displaySettings.offsetX = 0;
     setupViewport();
@@ -1251,8 +1133,7 @@ void SetWindowScale(int *scale, int *unused)
 }
 void SetWindowFullScreen(int *fullscreen, int *unused)
 {
-    Engine.isFullScreen    = *fullscreen;
-    Engine.startFullScreen = *fullscreen;
+    Engine.isFullScreen = *fullscreen;
     setFullScreen(Engine.isFullScreen);
 }
 void SetWindowBorderless(int *borderless, int *unused)
