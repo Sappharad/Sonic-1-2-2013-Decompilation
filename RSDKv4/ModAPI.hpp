@@ -1,6 +1,11 @@
 #ifndef MOD_API_H
 #define MOD_API_H
 
+// These are still needed even if RETRO_USE_MOD_LOADER isn't defined
+extern bool redirectSave;
+extern char modsPath[0x100];
+extern char savePath[0x100];
+
 #if RETRO_USE_MOD_LOADER
 #include <string>
 #include <map>
@@ -26,10 +31,6 @@ struct ModInfo {
 
 extern std::vector<ModInfo> modList;
 extern int activeMod;
-
-extern char modsPath[0x100];
-
-extern bool redirectSave;
 
 extern char modTypeNames[OBJECT_COUNT][0x40];
 extern char modScriptPaths[OBJECT_COUNT][0x40];
@@ -57,11 +58,8 @@ void GetModVersion(int *textMenu, int *highlight, uint *id, int *unused);
 void GetModActive(uint *id, int *unused);
 void SetModActive(uint *id, int *active);
 
-#endif
-
-#if RETRO_USE_MOD_LOADER || !RETRO_USE_ORIGINAL_CODE
-extern char savePath[0x100];
 int GetSceneID(byte listID, const char *sceneName);
+
 #endif
 
 #endif

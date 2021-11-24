@@ -1,16 +1,13 @@
 #include "RetroEngine.hpp"
 
-#if RETRO_USE_MOD_LOADER || !RETRO_USE_ORIGINAL_CODE
+// These are still needed even if RETRO_USE_MOD_LOADER isn't defined
+bool redirectSave = false;
+char modsPath[0x100];
 char savePath[0x100];
-#endif
 
 #if RETRO_USE_MOD_LOADER
 std::vector<ModInfo> modList;
 int activeMod = -1;
-
-char modsPath[0x100];
-
-bool redirectSave = false;
 
 char modTypeNames[OBJECT_COUNT][0x40];
 char modScriptPaths[OBJECT_COUNT][0x40];
@@ -20,20 +17,7 @@ byte modObjCount = 0;
 char playerNames[PLAYER_MAX][0x20];
 byte playerCount = 0;
 
-#if RETRO_PLATFORM != RETRO_OSX
-    #include <filesystem>
-    namespace std_filesystem = std::filesystem;
-#else
-    #include "TargetConditionals.h"
-    #if TARGET_CPU_ARM64
-    //Filesystem exists on all ARM Macs
-    #include <filesystem>
-    #elif TARGET_CPU_X86_64
-    //Filesystem does not exist before macOS 10.15 so use boost instead
-    #include <boost/filesystem.hpp>
-    #endif
-#endif
-
+#include <filesystem>
 #include <locale>
 
 int OpenModMenu()
@@ -43,22 +27,20 @@ int OpenModMenu()
     return 1;
 }
 
-#if RETRO_PLATFORM == RETRO_ANDROID
+#if (RETRO_PLATFORM == RETRO_ANDROID)
 namespace fs = std::__fs::filesystem; // this is so we can avoid using c++17, which causes a ton of warnings w asio and looks ugly
-#elif RETRO_PLATFORM == RETRO_OSX
-    #if TARGET_CPU_ARM64
-    namespace fs = std::filesystem;
-    #elif TARGET_CPU_X86_64
-    namespace fs = boost::filesystem;
-    #endif
 #else
 namespace fs = std::filesystem;
 #endif
 
 fs::path resolvePath(fs::path given)
 {
+    // This crashes and I don't know why
+    // Maybe to do with pathconf somehow?
+    #if RETRO_PLATFORM != RETRO_SWITCH
     if (given.is_relative())
         given = fs::current_path() / given; // thanks for the weird syntax!
+    #endif
     for (auto &p : fs::directory_iterator{ given.parent_path() }) {
         char pbuf[0x100];
         char gbuf[0x100];
@@ -79,7 +61,6 @@ void initMods()
 {
     modList.clear();
     forceUseScripts   = forceUseScripts_Config;
-    skipStartMenu     = skipStartMenu_Config;
     disableFocusPause = disableFocusPause_Config;
     redirectSave      = false;
     sprintf(savePath, "");
@@ -108,7 +89,7 @@ void initMods()
         try {
             auto rdi = fs::directory_iterator(modPath);
             for (auto de : rdi) {
-                if (fs::is_directory(de)) {
+                if (de.is_directory()) {
                     fs::path modDirPath = de.path();
 
                     ModInfo info;
@@ -137,9 +118,10 @@ void initMods()
         }
     }
 
-    forceUseScripts   = forceUseScripts_Config;
+    forceUseScripts   = false;
     skipStartMenu     = skipStartMenu_Config;
     disableFocusPause = disableFocusPause_Config;
+    forceUseScripts   = forceUseScripts_Config;
     sprintf(savePath, "");
     redirectSave = false;
     for (int m = 0; m < modList.size(); ++m) {
@@ -151,6 +133,8 @@ void initMods()
             skipStartMenu = true;
         if (modList[m].disableFocusPause)
             disableFocusPause = true;
+        if (modList[m].useScripts)
+            forceUseScripts = true;
         if (modList[m].redirectSave) {
             sprintf(savePath, "%s", modList[m].savePath.c_str());
             redirectSave = true;
@@ -261,7 +245,7 @@ void scanModFolder(ModInfo *info)
         try {
             auto data_rdi = fs::recursive_directory_iterator(dataPath);
             for (auto &data_de : data_rdi) {
-                if (fs::is_regular_file(data_de)) {
+                if (data_de.is_regular_file()) {
                     char modBuf[0x100];
                     StrCopy(modBuf, data_de.path().string().c_str());
                     char folderTest[4][0x10] = {
@@ -309,7 +293,7 @@ void scanModFolder(ModInfo *info)
         try {
             auto data_rdi = fs::recursive_directory_iterator(scriptPath);
             for (auto &data_de : data_rdi) {
-                if (fs::is_regular_file(data_de)) {
+                if (data_de.is_regular_file()) {
                     char modBuf[0x100];
                     StrCopy(modBuf, data_de.path().string().c_str());
                     char folderTest[4][0x10] = {
@@ -357,7 +341,7 @@ void scanModFolder(ModInfo *info)
         try {
             auto data_rdi = fs::recursive_directory_iterator(bytecodePath);
             for (auto &data_de : data_rdi) {
-                if (fs::is_regular_file(data_de)) {
+                if (data_de.is_regular_file()) {
                     char modBuf[0x100];
                     StrCopy(modBuf, data_de.path().string().c_str());
                     char folderTest[4][0x10] = {
@@ -464,9 +448,10 @@ void RefreshEngine()
         Engine.gameType = GAME_SONIC1;
     }
 
-    forceUseScripts   = forceUseScripts_Config;
+    forceUseScripts   = false;
     skipStartMenu     = skipStartMenu_Config;
     disableFocusPause = disableFocusPause_Config;
+    forceUseScripts   = forceUseScripts_Config;
     sprintf(savePath, "");
     redirectSave = false;
     for (int m = 0; m < modList.size(); ++m) {
@@ -478,6 +463,8 @@ void RefreshEngine()
             skipStartMenu = true;
         if (modList[m].disableFocusPause)
             disableFocusPause = true;
+        if (modList[m].useScripts)
+            forceUseScripts = true;
         if (modList[m].redirectSave) {
             sprintf(savePath, "%s", modList[m].savePath.c_str());
             redirectSave = true;
@@ -547,9 +534,6 @@ void SetModActive(uint *id, int *active)
     modList[*id].active = *active;
 }
 
-#endif
-
-#if RETRO_USE_MOD_LOADER || !RETRO_USE_ORIGINAL_CODE
 int GetSceneID(byte listID, const char *sceneName)
 {
     if (listID >= 3)
@@ -583,4 +567,5 @@ int GetSceneID(byte listID, const char *sceneName)
     }
     return -1;
 }
+
 #endif

@@ -1,69 +1,48 @@
 #include "RetroEngine.hpp"
 
-#if !RETRO_USE_ORIGINAL_CODE
+#ifdef NXLINK
+#include <switch.h>
+#include <stdlib.h>
+#include <stdio.h>
+#include <string.h>
+#include <sys/socket.h>
+#include <sys/errno.h>
+#include <arpa/inet.h>
+#include <unistd.h>
 
-#if RETRO_PLATFORM == RETRO_WIN
-#include "Windows.h"
-#endif
+static int s_nxlinkSock = -1;
 
-void parseArguments(int argc, char* argv[]) {
-    for (int a = 0; a < argc; ++a) {
-        const char *find = "";
+static void initNxLink()
+{
+    if (R_FAILED(socketInitializeDefault()))
+        return;
 
-        find = strstr(argv[a], "stage=");
-        if (find) {
-            int b = 0;
-            int c = 6;
-            while (find[c] && find[c] != ';') Engine.startSceneFolder[b++] = find[c++];
-            Engine.startSceneFolder[b] = 0;
-        }
-
-        find = strstr(argv[a], "scene=");
-        if (find) {
-            int b = 0;
-            int c = 6;
-            while (find[c] && find[c] != ';') Engine.startSceneID[b++] = find[c++];
-            Engine.startSceneID[b] = 0;
-        }
-
-        find = strstr(argv[a], "console=true");
-        if (find) {
-            engineDebugMode       = true;
-            Engine.devMenu        = true;
-            Engine.consoleEnabled = true;
-#if RETRO_PLATFORM == RETRO_WIN
-            AllocConsole();
-            freopen_s((FILE **)stdin, "CONIN$", "w", stdin);
-            freopen_s((FILE **)stdout, "CONOUT$", "w", stdout);
-            freopen_s((FILE **)stderr, "CONOUT$", "w", stderr);
-#endif
-        }
-
-        find = strstr(argv[a], "usingCWD=true");
-        if (find) {
-            usingCWD = true;
-        }
-    }
+    s_nxlinkSock = nxlinkStdio();
+    if (s_nxlinkSock >= 0)
+        printf("printf output now goes to nxlink server\n");
+    else
+        socketExit();
 }
 #endif
 
 int main(int argc, char *argv[])
 {
-#if !RETRO_USE_ORIGINAL_CODE
-    parseArguments(argc, argv);
-#endif
+    #ifdef NXLINK
+        initNxLink();
+    #endif
+
+    for (int i = 0; i < argc; ++i) {
+        if (StrComp(argv[i], "UsingCWD"))
+            usingCWD = true;
+    }
 
     SDL_SetHint(SDL_HINT_WINRT_HANDLE_BACK_BUTTON, "1");
     Engine.Init();
     Engine.Run();
 
-#if !RETRO_USE_ORIGINAL_CODE
-    if (Engine.consoleEnabled) {
-#if RETRO_PLATFORM == RETRO_WIN
-        FreeConsole();
-#endif
-    }
-#endif
+    #ifdef NXLINK
+        socketExit();
+    #endif
 
     return 0;
 }

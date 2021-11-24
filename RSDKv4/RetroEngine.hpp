@@ -9,7 +9,7 @@
 #define RETRO_USE_ORIGINAL_CODE (0)
 
 #define RETRO_USE_MOD_LOADER (!RETRO_USE_ORIGINAL_CODE && 1)
-// #define RETRO_USE_NETWORKING (!RETRO_USE_ORIGINAL_CODE && 1)
+#define RETRO_USE_NETWORKING (!RETRO_USE_ORIGINAL_CODE && 1)
 
 // ================
 // STANDARD LIBS
@@ -36,8 +36,8 @@ typedef unsigned int uint;
 #define RETRO_ANDROID  (5)
 #define RETRO_WP7      (6)
 // Custom Platforms start here
-#define RETRO_UWP   (7)
-#define RETRO_LINUX (8)
+#define RETRO_UWP (7)
+#define RETRO_SWITCH (8)
 
 // Platform types (Game manages platform-specific code such as HUD position using this rather than the above)
 #define RETRO_STANDARD (0)
@@ -68,13 +68,14 @@ typedef unsigned int uint;
 #define RETRO_PLATFORM   (RETRO_OSX)
 #define RETRO_DEVICETYPE (RETRO_STANDARD)
 #endif
+#elif defined __SWITCH__
+#define RETRO_PLATFORM   (RETRO_SWITCH)
+#define RETRO_DEVICETYPE (RETRO_STANDARD)
+#undef RETRO_USE_NETWORKING
 #elif defined __ANDROID__
 #define RETRO_PLATFORM   (RETRO_ANDROID)
 #define RETRO_DEVICETYPE (RETRO_MOBILE)
 #include <jni.h>
-#elif defined(__linux__)
-#define RETRO_PLATFORM   (RETRO_LINUX)
-#define RETRO_DEVICETYPE (RETRO_STANDARD)
 #else
 //#error "No Platform was defined"
 #define RETRO_PLATFORM   (RETRO_WIN)
@@ -90,8 +91,7 @@ typedef unsigned int uint;
 #define BASE_PATH ""
 #endif
 
-#if RETRO_PLATFORM == RETRO_WIN || RETRO_PLATFORM == RETRO_OSX || RETRO_PLATFORM == RETRO_LINUX || RETRO_PLATFORM == RETRO_UWP                       \
-    || RETRO_PLATFORM == RETRO_ANDROID
+#if RETRO_PLATFORM == RETRO_WIN || RETRO_PLATFORM == RETRO_OSX || RETRO_PLATFORM == RETRO_UWP || RETRO_PLATFORM == RETRO_ANDROID || RETRO_PLATFORM == RETRO_SWITCH
 #define RETRO_USING_SDL1 (0)
 #define RETRO_USING_SDL2 (1)
 #else // Since its an else & not an elif these platforms probably aren't supported yet
@@ -175,10 +175,10 @@ typedef unsigned int uint;
 #define GL_COLOR_ATTACHMENT0   GL_COLOR_ATTACHMENT0_EXT
 #define GL_FRAMEBUFFER_BINDING GL_FRAMEBUFFER_BINDING_EXT
 #elif RETRO_PLATFORM == RETRO_SWITCH
-#include <GLES/gl.h>    // EGL library
-#include <EGL/egl.h>    // EGL library
-#include <EGL/eglext.h> // EGL extensions
-#include <glad/glad.h>  // glad library (OpenGL loader)
+#include <GLES/gl.h>
+#include <EGL/egl.h>
+#include <EGL/eglext.h>
+#include <glad/glad.h>  // OpenGL loader
 #else
 #include <GL/glew.h>
 #endif
@@ -186,19 +186,9 @@ typedef unsigned int uint;
 
 #define RETRO_USE_HAPTICS (1)
 
-// Timeline:
-// 1 = S1 release RSDKv4 version
-// 0 = S2 release RSDKv4 version
-// 2 = S3 POC RSDKv4 version (I have no idea how we have this but woohoo apparently)
-#define RSDK_REVISION (2)
-
-// reverts opcode list back to how it was in earliest S1 builds, fixes bugs on some datafiles
+// reverts opcode list back to how it was in earliest builds, fixes bugs on some datafiles
 // generally advised to keep this set to 0
-#define RETRO_REV00 (RSDK_REVISION == 0)
-
-// reverts opcode list back to how it was in earliest S2 builds, fixes bugs on some datafiles
-// generally advised to keep this set to 0
-#define RETRO_REV01 (RSDK_REVISION == 1)
+#define RETRO_REV01 (0)
 
 enum RetroLanguages {
     RETRO_EN = 0,
@@ -213,16 +203,6 @@ enum RetroLanguages {
     RETRO_ZH = 9,
     RETRO_ZS = 10,
 };
-
-#if RETRO_REV00 
-enum RetroEngineMessages {
-    MESSAGE_NONE      = 0,
-    MESSAGE_MESSAGE_1 = 1,
-    MESSAGE_LOSTFOCUS = 2,
-    MESSAGE_MESSAGE_3 = 3,
-    MESSAGE_MESSAGE_4 = 4,
-};
-#endif
 
 enum RetroStates {
     ENGINE_DEVMENU     = 0,
@@ -255,7 +235,7 @@ enum RetroGameType {
 #define SCREEN_YSIZE   (240)
 #define SCREEN_CENTERY (SCREEN_YSIZE / 2)
 
-#if RETRO_PLATFORM == RETRO_WIN || RETRO_PLATFORM == RETRO_UWP || RETRO_PLATFORM == RETRO_ANDROID || RETRO_PLATFORM == RETRO_LINUX
+#if RETRO_PLATFORM == RETRO_WIN || RETRO_PLATFORM == RETRO_UWP || RETRO_PLATFORM == RETRO_ANDROID
 #if RETRO_USING_SDL2
 #include <SDL.h>
 #elif RETRO_USING_SDL1
@@ -304,7 +284,9 @@ extern bool engineDebugMode;
 #include "Renderer.hpp"
 #include "Userdata.hpp"
 #include "Debug.hpp"
+#if RETRO_USE_MOD_LOADER
 #include "ModAPI.hpp"
+#endif
 
 // Native Entities
 #include "NativeObjects.hpp"
@@ -335,9 +317,6 @@ public:
 
     int gameMode          = ENGINE_MAINGAME;
     int language          = RETRO_EN;
-#if RETRO_REV00
-    int message           = 0;
-#endif
     int gameDeviceType    = RETRO_STANDARD;
     int globalBoxRegion   = REGION_JP;
     bool nativeMenuFadeIn = false;
@@ -352,10 +331,6 @@ public:
 
 #if !RETRO_USE_ORIGINAL_CODE
     // Ported from RSDKv5
-    int startList_Game  = -1;
-    int startStage_Game = -1;
-
-    bool consoleEnabled  = false;
     bool devMenu         = false;
     int startList        = -1;
     int startStage       = -1;
@@ -370,14 +345,8 @@ public:
     float dimPercent     = 1.0;
     float dimMax         = 1.0;
 
-    char startSceneFolder[0x10];
-    char startSceneID[0x10];
-
     bool showPaletteOverlay = false;
     bool useHQModes         = true;
-
-    bool hasFocus = true;
-    int focusState = 0;
 #endif
 
     void Init();
