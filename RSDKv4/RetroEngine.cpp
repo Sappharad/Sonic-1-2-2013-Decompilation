@@ -322,15 +322,19 @@ void RetroEngine::Init()
     if (LoadGameConfig("Data/Game/GameConfig.bin")) {
         if (InitRenderDevice()) {
             if (InitAudioPlayback()) {
+                for (int i = 0; i < INPUT_MAX; ++i) {
+                    printLog("input %d mapped %d", i, inputDevice[i].contMappings);
+                }
+
                 InitFirstStage();
                 ClearScriptData();
                 initialised = true;
                 running     = true;
 
 #if !RETRO_USE_ORIGINAL_CODE
-                if ((startList_Game != 0xFF && startList_Game) || (startStage_Game != 0xFF && startStage_Game) || startPlayer != 0xFF) {
+                if ((startList != 0xFF && startList) || (startStage != 0xFF && startStage) || startPlayer != 0xFF) {
                     skipStart = true;
-                    InitStartingStage(startList_Game == 0xFF ? STAGELIST_PRESENTATION : startList_Game, startStage_Game == 0xFF ? 0 : startStage_Game,
+                    InitStartingStage(startList == 0xFF ? STAGELIST_PRESENTATION : startList, startStage == 0xFF ? 0 : startStage,
                                       startPlayer == 0xFF ? 0 : startPlayer);
                 }
                 else if (startSave != 0xFF && startSave < 4) {
@@ -391,7 +395,7 @@ void RetroEngine::Init()
                             InitStartingStage(STAGELIST_REGULAR, 0, 0);
                         }
                     }
-                    skipStart = true;
+                    skipStartMenu = true;
                 }
 #endif
             }
@@ -405,14 +409,7 @@ void RetroEngine::Init()
     }
 #endif
 
-#if !RETRO_USE_ORIGINAL_CODE
-    bool skipStore = skipStartMenu;
-    skipStartMenu  = skipStart;
     InitNativeObjectSystem();
-    skipStartMenu = skipStore;
-#else
-    InitNativeObjectSystem();
-#endif
 
 #if !RETRO_USE_ORIGINAL_CODE
     // Calculate Skip frame
@@ -431,9 +428,9 @@ void RetroEngine::Init()
         AddAchievement("Ring King", "Collect 200 Rings");
         AddAchievement("Secret of Labyrinth Zone", "Activate and ride the\rhidden platform in\rLabyrinth Zone Act 1");
         AddAchievement("Flawless Pursuit", "Clear the boss in Labyrinth\rZone without getting hurt");
-        AddAchievement("Bombs Away", "Defeat the boss in Starlight Zone\rusing only the see-saw bombs");
-        AddAchievement("Hidden Transporter", "Collect 50 Rings and take the hidden transporter path\rin Scrap Brain Act 2");
+        AddAchievement("Bombs Away", "Without touching the ground,\rcollect all the rings in a trapezoid formation in GHZ1");
         AddAchievement("Chaos Connoisseur", "Collect all the chaos\remeralds");
+        AddAchievement("Hidden Transporter", "Without touching the ground,\rcollect all the rings in a trapezoid formation in GHZ1");
         AddAchievement("One For the Road", "As a parting gift, land a\rfinal hit on Dr. Eggman's\rescaping Egg Mobile");
         AddAchievement("Beat The Clock", "Clear the Time Attack\rmode in less than 45\rminutes");
     }
@@ -448,11 +445,11 @@ void RetroEngine::Init()
         AddAchievement("A Secret Revealed", "Find and complete\rHidden Palace Zone");
         AddAchievement("Head 2 Head", "Win a 2P Versus race\ragainst a friend");
         AddAchievement("Metropolis Master", "Complete Any Metropolis\rZone Act without getting\rhurt");
-        AddAchievement("Scrambled Egg", "Defeat Dr. Eggman's Boss\rAttack mode in under 7\rminutes");
+        AddAchievement("Scrambled Egg", "Defeat Dr. Eggman's Boss\rAttack moed in under 7\rminutes");
         AddAchievement("Beat the Clock", "Complete the Time Attack\rmode in less than 45\rminutes");
     }
 
-    if (skipStart)
+    if (skipStartMenu)
         Engine.gameMode = ENGINE_MAINGAME;
     else
         Engine.gameMode = ENGINE_WAIT;
@@ -514,6 +511,25 @@ void RetroEngine::Run()
                 SDL_GL_SwapWindow(Engine.window);
 #endif
                 frameStep = false;
+            }
+#endif
+
+#if RETRO_PLATFORM == RETRO_SWITCH
+            //it's time for some devmenu switch hacks
+            Engine.gameSpeed = 1;
+            if (getControllerButton(SDL_CONTROLLER_BUTTON_ZL)) {
+                if (getControllerButton(SDL_CONTROLLER_BUTTON_ZR)) {
+                    SDL_Event event;
+                    event.type           = SDL_KEYDOWN;
+                    event.key.keysym.sym = SDLK_BACKSPACE;
+                    SDL_PushEvent(&event);
+                }
+                else if (getControllerButton(SDL_CONTROLLER_BUTTON_DPAD_DOWN)) {
+                    SDL_Event event;
+                    event.type           = SDL_KEYDOWN;
+                    event.key.keysym.sym = SDLK_ESCAPE;
+                    SDL_PushEvent(&event);
+                }
             }
 #endif
 
@@ -1136,17 +1152,6 @@ bool RetroEngine::LoadGameConfig(const char *filePath)
     AddNativeFunction("GetModActive", GetModActive);
     AddNativeFunction("SetModActive", SetModActive);
     AddNativeFunction("RefreshEngine", RefreshEngine); // Reload engine after changing mod status
-#endif
-
-#if !RETRO_USE_ORIGINAL_CODE
-    if (strlen(Engine.startSceneFolder) && strlen(Engine.startSceneID)) {
-        SceneInfo *scene = &stageList[STAGELIST_BONUS][0xFE]; //slot 0xFF is used for "none" startStage
-        strcpy(scene->name, "_RSDK_SCENE");
-        strcpy(scene->folder, Engine.startSceneFolder);
-        strcpy(scene->id, Engine.startSceneID);
-        startList_Game  = STAGELIST_BONUS;
-        startStage_Game = 0xFE;
-    }
 #endif
 
     return loaded;
