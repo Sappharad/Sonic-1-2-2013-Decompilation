@@ -1,13 +1,16 @@
 #include "RetroEngine.hpp"
 
-// These are still needed even if RETRO_USE_MOD_LOADER isn't defined
-bool redirectSave = false;
-char modsPath[0x100];
+#if RETRO_USE_MOD_LOADER || !RETRO_USE_ORIGINAL_CODE
 char savePath[0x100];
+#endif
 
 #if RETRO_USE_MOD_LOADER
 std::vector<ModInfo> modList;
 int activeMod = -1;
+
+char modsPath[0x100];
+
+bool redirectSave = false;
 
 char modTypeNames[OBJECT_COUNT][0x40];
 char modScriptPaths[OBJECT_COUNT][0x40];
@@ -57,6 +60,7 @@ void initMods()
 {
     modList.clear();
     forceUseScripts   = forceUseScripts_Config;
+    skipStartMenu     = skipStartMenu_Config;
     disableFocusPause = disableFocusPause_Config;
     redirectSave      = false;
     sprintf(savePath, "");
@@ -114,10 +118,9 @@ void initMods()
         }
     }
 
-    forceUseScripts   = false;
+    forceUseScripts   = forceUseScripts_Config;
     skipStartMenu     = skipStartMenu_Config;
     disableFocusPause = disableFocusPause_Config;
-    forceUseScripts   = forceUseScripts_Config;
     sprintf(savePath, "");
     redirectSave = false;
     for (int m = 0; m < modList.size(); ++m) {
@@ -129,8 +132,6 @@ void initMods()
             skipStartMenu = true;
         if (modList[m].disableFocusPause)
             disableFocusPause = true;
-        if (modList[m].useScripts)
-            forceUseScripts = true;
         if (modList[m].redirectSave) {
             sprintf(savePath, "%s", modList[m].savePath.c_str());
             redirectSave = true;
@@ -444,10 +445,40 @@ void RefreshEngine()
         Engine.gameType = GAME_SONIC1;
     }
 
-    forceUseScripts   = false;
+    achievementCount = 0;
+    if (Engine.gameType == GAME_SONIC1) {
+        AddAchievement("Ramp Ring Acrobatics",
+                       "Without touching the ground,\rcollect all the rings in a\rtrapezoid formation in Green\rHill Zone Act 1");
+        AddAchievement("Blast Processing", "Clear Green Hill Zone Act 1\rin under 30 seconds");
+        AddAchievement("Secret of Marble Zone", "Travel though a secret\rroom in Marbale Zone Act 3");
+        AddAchievement("Block Buster", "Break 16 blocks in a row\rwithout stopping");
+        AddAchievement("Ring King", "Collect 200 Rings");
+        AddAchievement("Secret of Labyrinth Zone", "Activate and ride the\rhidden platform in\rLabyrinth Zone Act 1");
+        AddAchievement("Flawless Pursuit", "Clear the boss in Labyrinth\rZone without getting hurt");
+        AddAchievement("Bombs Away", "Defeat the boss in Starlight Zone\rusing only the see-saw bombs");
+        AddAchievement("Hidden Transporter", "Collect 50 Rings and take the hidden transporter path\rin Scrap Brain Act 2");
+        AddAchievement("Chaos Connoisseur", "Collect all the chaos\remeralds");
+        AddAchievement("One For the Road", "As a parting gift, land a\rfinal hit on Dr. Eggman's\rescaping Egg Mobile");
+        AddAchievement("Beat The Clock", "Clear the Time Attack\rmode in less than 45\rminutes");
+    }
+    else if (Engine.gameType == GAME_SONIC2) {
+        AddAchievement("Quick Run", "Complete Emerald Hill\rZone Act 1 in under 35\rseconds");
+        AddAchievement("100% Chemical Free", "Complete Chemical Plant\rwithout going underwater");
+        AddAchievement("Early Bird Special", "Collect all the Chaos\rEmeralds before Chemical\rPlant");
+        AddAchievement("Superstar", "Complete any Act as\rSuper Sonic");
+        AddAchievement("Hit it Big", "Get a jackpot on the Casino Night slot machines");
+        AddAchievement("Bop Non-stop", "Defeat any boss in 8\rconsecutive hits without\rtouching he ground");
+        AddAchievement("Perfectionist", "Get a Perfect Bonus by\rcollecting every Ring in an\rAct");
+        AddAchievement("A Secret Revealed", "Find and complete\rHidden Palace Zone");
+        AddAchievement("Head 2 Head", "Win a 2P Versus race\ragainst a friend");
+        AddAchievement("Metropolis Master", "Complete Any Metropolis\rZone Act without getting\rhurt");
+        AddAchievement("Scrambled Egg", "Defeat Dr. Eggman's Boss\rAttack mode in under 7\rminutes");
+        AddAchievement("Beat the Clock", "Complete the Time Attack\rmode in less than 45\rminutes");
+    }
+
+    forceUseScripts   = forceUseScripts_Config;
     skipStartMenu     = skipStartMenu_Config;
     disableFocusPause = disableFocusPause_Config;
-    forceUseScripts   = forceUseScripts_Config;
     sprintf(savePath, "");
     redirectSave = false;
     for (int m = 0; m < modList.size(); ++m) {
@@ -459,8 +490,6 @@ void RefreshEngine()
             skipStartMenu = true;
         if (modList[m].disableFocusPause)
             disableFocusPause = true;
-        if (modList[m].useScripts)
-            forceUseScripts = true;
         if (modList[m].redirectSave) {
             sprintf(savePath, "%s", modList[m].savePath.c_str());
             redirectSave = true;
@@ -530,6 +559,9 @@ void SetModActive(uint *id, int *active)
     modList[*id].active = *active;
 }
 
+#endif
+
+#if RETRO_USE_MOD_LOADER || !RETRO_USE_ORIGINAL_CODE
 int GetSceneID(byte listID, const char *sceneName)
 {
     if (listID >= 3)
@@ -563,5 +595,4 @@ int GetSceneID(byte listID, const char *sceneName)
     }
     return -1;
 }
-
 #endif
