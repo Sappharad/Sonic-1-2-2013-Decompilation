@@ -4,15 +4,15 @@ int globalVariablesCount;
 int globalVariables[GLOBALVAR_COUNT];
 char globalVariableNames[GLOBALVAR_COUNT][0x20];
 
-void *nativeFunction[NATIIVEFUNCTION_MAX];
+void *nativeFunction[NATIIVEFUNCTION_COUNT];
 int nativeFunctionCount = 0;
 
 char gamePath[0x100];
-int saveRAM[SAVEDATA_MAX];
-Achievement achievements[ACHIEVEMENT_MAX];
+int saveRAM[SAVEDATA_SIZE];
+Achievement achievements[ACHIEVEMENT_COUNT];
 int achievementCount = 0;
 
-LeaderboardEntry leaderboards[LEADERBOARD_MAX];
+LeaderboardEntry leaderboards[LEADERBOARD_COUNT];
 
 MultiplayerData multiplayerDataIN  = MultiplayerData();
 MultiplayerData multiplayerDataOUT = MultiplayerData();
@@ -33,12 +33,12 @@ int sendCounter = 0;
 #endif
 
 #if !RETRO_USE_ORIGINAL_CODE
-bool forceUseScripts          = true;
-bool forceUseScripts_Config   = true;
-bool skipStartMenu            = true;
-bool skipStartMenu_Config     = true;
-int disableFocusPause         = 3;
-int disableFocusPause_Config  = 3;
+bool forceUseScripts         = false;
+bool forceUseScripts_Config  = false;
+bool skipStartMenu           = false;
+bool skipStartMenu_Config    = false;
+int disableFocusPause        = 0;
+int disableFocusPause_Config = 0;
 
 bool useSGame = false;
 
@@ -131,7 +131,7 @@ bool ReadSaveRAMData()
             return false;
         useSGame = true;
     }
-    fRead(saveRAM, sizeof(int), SAVEDATA_MAX, saveFile);
+    fRead(saveRAM, sizeof(int), SAVEDATA_SIZE, saveFile);
     fClose(saveFile);
     return true;
 }
@@ -206,7 +206,7 @@ bool WriteSaveRAMData()
     FileIO *saveFile = fOpen(buffer, "wb");
     if (!saveFile)
         return false;
-    fWrite(saveRAM, sizeof(int), SAVEDATA_MAX, saveFile);
+    fWrite(saveRAM, sizeof(int), SAVEDATA_SIZE, saveFile);
     fClose(saveFile);
     return true;
 }
@@ -281,10 +281,8 @@ void InitUserdata()
         Engine.startStage_Game = Engine.startStage;
 
         ini.SetBool("Dev", "UseHQModes", Engine.useHQModes = true);
-        ini.SetString("Dev", "DataFile", (char *)"ForceData.rsdk");
-        StrCopy(Engine.dataFile[0], "ForceData.rsdk");
-		
-		/*
+        ini.SetString("Dev", "DataFile", (char *)"Data.rsdk");
+        StrCopy(Engine.dataFile[0], "Data.rsdk");
         if (!StrComp(Engine.dataFile[1], "")) {
             ini.SetString("Dev", "DataFile2", (char *)"Data2.rsdk");
             StrCopy(Engine.dataFile[1], "Data2.rsdk");
@@ -297,12 +295,11 @@ void InitUserdata()
             ini.SetString("Dev", "DataFile4", (char *)"Data4.rsdk");
             StrCopy(Engine.dataFile[3], "Data4.rsdk");
         }
-		*/
 
         ini.SetInteger("Game", "Language", Engine.language = RETRO_EN);
-        ini.SetBool("Game", "SkipStartMenu", skipStartMenu = true);
+        ini.SetBool("Game", "SkipStartMenu", skipStartMenu = false);
         skipStartMenu_Config = skipStartMenu;
-        ini.SetInteger("Game", "DisableFocusPause", disableFocusPause = 3);
+        ini.SetInteger("Game", "DisableFocusPause", disableFocusPause = 0);
         disableFocusPause_Config = disableFocusPause;
 
 #if RETRO_USE_NETWORKING
@@ -330,14 +327,14 @@ void InitUserdata()
         ini.SetInteger("Keyboard 1", "Down", inputDevice[INPUT_DOWN].keyMappings = SDL_SCANCODE_DOWN);
         ini.SetInteger("Keyboard 1", "Left", inputDevice[INPUT_LEFT].keyMappings = SDL_SCANCODE_LEFT);
         ini.SetInteger("Keyboard 1", "Right", inputDevice[INPUT_RIGHT].keyMappings = SDL_SCANCODE_RIGHT);
-        ini.SetInteger("Keyboard 1", "A", inputDevice[INPUT_BUTTONA].keyMappings = SDL_SCANCODE_A);
-        ini.SetInteger("Keyboard 1", "B", inputDevice[INPUT_BUTTONB].keyMappings = SDL_SCANCODE_S);
-        ini.SetInteger("Keyboard 1", "C", inputDevice[INPUT_BUTTONC].keyMappings = SDL_SCANCODE_D);
-        ini.SetInteger("Keyboard 1", "X", inputDevice[INPUT_BUTTONX].keyMappings = SDL_SCANCODE_Q);
-        ini.SetInteger("Keyboard 1", "Y", inputDevice[INPUT_BUTTONY].keyMappings = SDL_SCANCODE_W);
-        ini.SetInteger("Keyboard 1", "Z", inputDevice[INPUT_BUTTONZ].keyMappings = SDL_SCANCODE_E);
-        ini.SetInteger("Keyboard 1", "L", inputDevice[INPUT_BUTTONL].keyMappings = SDL_SCANCODE_1);
-        ini.SetInteger("Keyboard 1", "R", inputDevice[INPUT_BUTTONR].keyMappings = SDL_SCANCODE_4);
+        ini.SetInteger("Keyboard 1", "A", inputDevice[INPUT_BUTTONA].keyMappings = SDL_SCANCODE_Z);
+        ini.SetInteger("Keyboard 1", "B", inputDevice[INPUT_BUTTONB].keyMappings = SDL_SCANCODE_X);
+        ini.SetInteger("Keyboard 1", "C", inputDevice[INPUT_BUTTONC].keyMappings = SDL_SCANCODE_C);
+        ini.SetInteger("Keyboard 1", "X", inputDevice[INPUT_BUTTONX].keyMappings = SDL_SCANCODE_A);
+        ini.SetInteger("Keyboard 1", "Y", inputDevice[INPUT_BUTTONY].keyMappings = SDL_SCANCODE_S);
+        ini.SetInteger("Keyboard 1", "Z", inputDevice[INPUT_BUTTONZ].keyMappings = SDL_SCANCODE_D);
+        ini.SetInteger("Keyboard 1", "L", inputDevice[INPUT_BUTTONL].keyMappings = SDL_SCANCODE_Q);
+        ini.SetInteger("Keyboard 1", "R", inputDevice[INPUT_BUTTONR].keyMappings = SDL_SCANCODE_E);
         ini.SetInteger("Keyboard 1", "Start", inputDevice[INPUT_START].keyMappings = SDL_SCANCODE_RETURN);
         ini.SetInteger("Keyboard 1", "Select", inputDevice[INPUT_SELECT].keyMappings = SDL_SCANCODE_TAB);
 
@@ -348,11 +345,11 @@ void InitUserdata()
         ini.SetInteger("Controller 1", "A", inputDevice[INPUT_BUTTONA].contMappings = SDL_CONTROLLER_BUTTON_A);
         ini.SetInteger("Controller 1", "B", inputDevice[INPUT_BUTTONB].contMappings = SDL_CONTROLLER_BUTTON_B);
         ini.SetInteger("Controller 1", "C", inputDevice[INPUT_BUTTONC].contMappings = SDL_CONTROLLER_BUTTON_X);
-        ini.SetInteger("Controller 1", "X", inputDevice[INPUT_BUTTONX].contMappings = SDL_CONTROLLER_BUTTON_LEFTSHOULDER);
-        ini.SetInteger("Controller 1", "Y", inputDevice[INPUT_BUTTONY].contMappings = SDL_CONTROLLER_BUTTON_Y);
-        ini.SetInteger("Controller 1", "Z", inputDevice[INPUT_BUTTONZ].contMappings = SDL_CONTROLLER_BUTTON_RIGHTSHOULDER);
-        ini.SetInteger("Controller 1", "L", inputDevice[INPUT_BUTTONL].contMappings = SDL_CONTROLLER_BUTTON_ZL);
-        ini.SetInteger("Controller 1", "R", inputDevice[INPUT_BUTTONR].contMappings = SDL_CONTROLLER_BUTTON_ZR);
+        ini.SetInteger("Controller 1", "X", inputDevice[INPUT_BUTTONX].contMappings = SDL_CONTROLLER_BUTTON_Y);
+        ini.SetInteger("Controller 1", "Y", inputDevice[INPUT_BUTTONY].contMappings = SDL_CONTROLLER_BUTTON_ZL);
+        ini.SetInteger("Controller 1", "Z", inputDevice[INPUT_BUTTONZ].contMappings = SDL_CONTROLLER_BUTTON_ZR);
+        ini.SetInteger("Controller 1", "L", inputDevice[INPUT_BUTTONL].contMappings = SDL_CONTROLLER_BUTTON_LEFTSHOULDER);
+        ini.SetInteger("Controller 1", "R", inputDevice[INPUT_BUTTONR].contMappings = SDL_CONTROLLER_BUTTON_RIGHTSHOULDER);
         ini.SetInteger("Controller 1", "Start", inputDevice[INPUT_START].contMappings = SDL_CONTROLLER_BUTTON_START);
         ini.SetInteger("Controller 1", "Select", inputDevice[INPUT_SELECT].contMappings = SDL_CONTROLLER_BUTTON_GUIDE);
 
@@ -410,7 +407,7 @@ void InitUserdata()
         if (!ini.GetBool("Dev", "EngineDebugMode", &engineDebugMode))
             engineDebugMode = false;
         if (!ini.GetBool("Dev", "TxtScripts", &forceUseScripts))
-            forceUseScripts = true;
+            forceUseScripts = false;
         forceUseScripts_Config = forceUseScripts;
         if (!ini.GetInteger("Dev", "StartingCategory", &Engine.startList))
             Engine.startList = 255;
@@ -428,10 +425,8 @@ void InitUserdata()
         Engine.startList_Game  = Engine.startList;
         Engine.startStage_Game = Engine.startStage;
 
-        //if (!ini.GetString("Dev", "DataFile", Engine.dataFile[0]))
-            StrCopy(Engine.dataFile[0], "ForceData.rsdk");
-		
-		/*
+        if (!ini.GetString("Dev", "DataFile", Engine.dataFile[0]))
+            StrCopy(Engine.dataFile[0], "Data.rsdk");
         if (!StrComp(Engine.dataFile[1], "")) {
             if (!ini.GetString("Dev", "DataFile2", Engine.dataFile[1]))
                 StrCopy(Engine.dataFile[1], "");
@@ -444,14 +439,14 @@ void InitUserdata()
             if (!ini.GetString("Dev", "DataFile4", Engine.dataFile[3]))
                 StrCopy(Engine.dataFile[3], "");
         }
-		*/
 
         if (!ini.GetInteger("Game", "Language", &Engine.language))
             Engine.language = RETRO_EN;
         if (!ini.GetBool("Game", "SkipStartMenu", &skipStartMenu))
-            skipStartMenu = true;
+            skipStartMenu = false;
         skipStartMenu_Config = skipStartMenu;
-        disableFocusPause = 3;
+        if (!ini.GetInteger("Game", "DisableFocusPause", &disableFocusPause))
+            disableFocusPause = false;
         disableFocusPause_Config = disableFocusPause;
 
 #if RETRO_USE_NETWORKING
@@ -474,7 +469,7 @@ void InitUserdata()
         if (!ini.GetInteger("Window", "ScreenWidth", &SCREEN_XSIZE_CONFIG))
             SCREEN_XSIZE_CONFIG = DEFAULT_SCREEN_XSIZE;
         SCREEN_XSIZE = SCREEN_XSIZE_CONFIG;
-        //if (!ini.GetInteger("Window", "RefreshRate", &Engine.refreshRate))
+        if (!ini.GetInteger("Window", "RefreshRate", &Engine.refreshRate))
             Engine.refreshRate = 60;
         if (!ini.GetInteger("Window", "DimLimit", &Engine.dimLimit))
             Engine.dimLimit = 300; // 5 mins
@@ -483,9 +478,9 @@ void InitUserdata()
 
         float bv = 0, sv = 0;
         if (!ini.GetFloat("Audio", "BGMVolume", &bv))
-            bv = 0.4f;
+            bv = 1.0f;
         if (!ini.GetFloat("Audio", "SFXVolume", &sv))
-            sv = 0.4f;
+            sv = 1.0f;
 
         bgmVolume = bv * MAX_VOLUME;
         sfxVolume = sv * MAX_VOLUME;
@@ -510,21 +505,21 @@ void InitUserdata()
         if (!ini.GetInteger("Keyboard 1", "Right", &inputDevice[INPUT_RIGHT].keyMappings))
             inputDevice[INPUT_RIGHT].keyMappings = SDL_SCANCODE_RIGHT;
         if (!ini.GetInteger("Keyboard 1", "A", &inputDevice[INPUT_BUTTONA].keyMappings))
-            inputDevice[INPUT_BUTTONA].keyMappings = SDL_SCANCODE_A;
+            inputDevice[INPUT_BUTTONA].keyMappings = SDL_SCANCODE_Z;
         if (!ini.GetInteger("Keyboard 1", "B", &inputDevice[INPUT_BUTTONB].keyMappings))
-            inputDevice[INPUT_BUTTONB].keyMappings = SDL_SCANCODE_S;
+            inputDevice[INPUT_BUTTONB].keyMappings = SDL_SCANCODE_X;
         if (!ini.GetInteger("Keyboard 1", "C", &inputDevice[INPUT_BUTTONC].keyMappings))
-            inputDevice[INPUT_BUTTONC].keyMappings = SDL_SCANCODE_D;
+            inputDevice[INPUT_BUTTONC].keyMappings = SDL_SCANCODE_C;
         if (!ini.GetInteger("Keyboard 1", "X", &inputDevice[INPUT_BUTTONX].keyMappings))
-            inputDevice[INPUT_BUTTONX].keyMappings = SDL_SCANCODE_Q;
+            inputDevice[INPUT_BUTTONX].keyMappings = SDL_SCANCODE_A;
         if (!ini.GetInteger("Keyboard 1", "Y", &inputDevice[INPUT_BUTTONY].keyMappings))
-            inputDevice[INPUT_BUTTONY].keyMappings = SDL_SCANCODE_W;
+            inputDevice[INPUT_BUTTONY].keyMappings = SDL_SCANCODE_S;
         if (!ini.GetInteger("Keyboard 1", "Z", &inputDevice[INPUT_BUTTONZ].keyMappings))
-            inputDevice[INPUT_BUTTONZ].keyMappings = SDL_SCANCODE_E;
+            inputDevice[INPUT_BUTTONZ].keyMappings = SDL_SCANCODE_D;
         if (!ini.GetInteger("Keyboard 1", "L", &inputDevice[INPUT_BUTTONL].keyMappings))
-            inputDevice[INPUT_BUTTONL].keyMappings = SDL_SCANCODE_1;
+            inputDevice[INPUT_BUTTONL].keyMappings = SDL_SCANCODE_Q;
         if (!ini.GetInteger("Keyboard 1", "R", &inputDevice[INPUT_BUTTONR].keyMappings))
-            inputDevice[INPUT_BUTTONR].keyMappings = SDL_SCANCODE_4;
+            inputDevice[INPUT_BUTTONR].keyMappings = SDL_SCANCODE_E;
         if (!ini.GetInteger("Keyboard 1", "Start", &inputDevice[INPUT_START].keyMappings))
             inputDevice[INPUT_START].keyMappings = SDL_SCANCODE_RETURN;
         if (!ini.GetInteger("Keyboard 1", "Select", &inputDevice[INPUT_SELECT].keyMappings))
@@ -545,15 +540,15 @@ void InitUserdata()
         if (!ini.GetInteger("Controller 1", "C", &inputDevice[INPUT_BUTTONC].contMappings))
             inputDevice[INPUT_BUTTONC].contMappings = SDL_CONTROLLER_BUTTON_X;
         if (!ini.GetInteger("Controller 1", "X", &inputDevice[INPUT_BUTTONX].contMappings))
-            inputDevice[INPUT_BUTTONX].contMappings = SDL_CONTROLLER_BUTTON_LEFTSHOULDER;
+            inputDevice[INPUT_BUTTONX].contMappings = SDL_CONTROLLER_BUTTON_Y;
         if (!ini.GetInteger("Controller 1", "Y", &inputDevice[INPUT_BUTTONY].contMappings))
-            inputDevice[INPUT_BUTTONY].contMappings = SDL_CONTROLLER_BUTTON_Y;
+            inputDevice[INPUT_BUTTONY].contMappings = SDL_CONTROLLER_BUTTON_ZL;
         if (!ini.GetInteger("Controller 1", "Z", &inputDevice[INPUT_BUTTONZ].contMappings))
-            inputDevice[INPUT_BUTTONZ].contMappings = SDL_CONTROLLER_BUTTON_RIGHTSHOULDER;
+            inputDevice[INPUT_BUTTONZ].contMappings = SDL_CONTROLLER_BUTTON_ZR;
         if (!ini.GetInteger("Controller 1", "L", &inputDevice[INPUT_BUTTONL].contMappings))
-            inputDevice[INPUT_BUTTONL].contMappings = SDL_CONTROLLER_BUTTON_ZL;
+            inputDevice[INPUT_BUTTONL].contMappings = SDL_CONTROLLER_BUTTON_LEFTSHOULDER;
         if (!ini.GetInteger("Controller 1", "R", &inputDevice[INPUT_BUTTONR].contMappings))
-            inputDevice[INPUT_BUTTONR].contMappings = SDL_CONTROLLER_BUTTON_ZR;
+            inputDevice[INPUT_BUTTONR].contMappings = SDL_CONTROLLER_BUTTON_RIGHTSHOULDER;
         if (!ini.GetInteger("Controller 1", "Start", &inputDevice[INPUT_START].contMappings))
             inputDevice[INPUT_START].contMappings = SDL_CONTROLLER_BUTTON_START;
         if (!ini.GetInteger("Controller 1", "Select", &inputDevice[INPUT_SELECT].contMappings))
@@ -657,7 +652,7 @@ void InitUserdata()
 
         int nummaps = SDL_GameControllerAddMappingsFromFile(buffer);
         if (nummaps >= 0)
-            printLog("loaded %d controller mappings from '%s'\n", buffer, nummaps);
+            PrintLog("loaded %d controller mappings from '%s'\n", buffer, nummaps);
     }
 #endif
 
@@ -683,7 +678,7 @@ void InitUserdata()
     }
 }
 
-void writeSettings()
+void WriteSettings()
 {
     IniParser ini;
 
@@ -711,8 +706,6 @@ void writeSettings()
 
     ini.SetComment("Dev", "DataFileComment", "Determines where the first RSDK file will be loaded from");
     ini.SetString("Dev", "DataFile", Engine.dataFile[0]);
-	
-	/*
     if (!StrComp(Engine.dataFile[1], "")) {
         ini.SetComment("Dev", "DataFileComment2", "Determines where the second RSDK file will be loaded from");
         ini.SetString("Dev", "DataFile2", Engine.dataFile[1]);
@@ -725,13 +718,16 @@ void writeSettings()
         ini.SetComment("Dev", "DataFileComment4", "Determines where the fourth RSDK file will be loaded from (normally unused)");
         ini.SetString("Dev", "DataFile4", Engine.dataFile[3]);
     }
-	*/
 
     ini.SetComment("Game", "LangComment",
                    "Sets the game language (0 = EN, 1 = FR, 2 = IT, 3 = DE, 4 = ES, 5 = JP, 6 = PT, 7 = RU, 8 = KO, 9 = ZH, 10 = ZS)");
     ini.SetInteger("Game", "Language", Engine.language);
     ini.SetComment("Game", "SSMenuComment", "If set to true, disables the start menu");
     ini.SetBool("Game", "SkipStartMenu", skipStartMenu_Config);
+    ini.SetComment("Game", "DFPMenuComment",
+                   "Handles pausing behaviour when focus is lost\n; 0 = Game focus disabled, engine focus disabled\n; 1 = Game focus disabled, "
+                   "engine focus enabled\n; 2 = Game focus enabled, engine focus disabled\n; 3 = Game focus disabled, engine focus disabled");
+    ini.SetInteger("Game", "DisableFocusPause", disableFocusPause_Config);
 
 #if RETRO_USE_NETWORKING
     ini.SetComment("Network", "HostComment", "The host (IP address or \"URL\") that the game will try to connect to.");
@@ -744,7 +740,8 @@ void writeSettings()
     ini.SetBool("Window", "FullScreen", Engine.startFullScreen);
     ini.SetComment("Window", "BLComment", "Determines if the window will be borderless or not");
     ini.SetBool("Window", "Borderless", Engine.borderless);
-    ini.SetComment("Window", "VSComment", "Determines if VSync will be active or not (not recommended as the engine is built around running at 60 FPS)");
+    ini.SetComment("Window", "VSComment",
+                   "Determines if VSync will be active or not (not recommended as the engine is built around running at 60 FPS)");
     ini.SetBool("Window", "VSync", Engine.vsync);
     ini.SetComment("Window", "SMComment", "Determines what scaling is used. 0 is nearest neighbour, 1 is linear.");
     ini.SetInteger("Window", "ScalingMode", Engine.scalingMode);
@@ -752,8 +749,8 @@ void writeSettings()
     ini.SetInteger("Window", "WindowScale", Engine.windowScale);
     ini.SetComment("Window", "SWComment", "How wide the base screen will be in pixels");
     ini.SetInteger("Window", "ScreenWidth", SCREEN_XSIZE_CONFIG);
-    //ini.SetComment("Window", "RRComment", "Determines the target FPS");
-    //ini.SetInteger("Window", "RefreshRate", Engine.refreshRate);
+    ini.SetComment("Window", "RRComment", "Determines the target FPS");
+    ini.SetInteger("Window", "RefreshRate", Engine.refreshRate);
     ini.SetComment("Window", "DLComment", "Determines the dim timer in seconds, set to -1 to disable dimming");
     ini.SetInteger("Window", "DimLimit", Engine.dimLimit >= 0 ? Engine.dimLimit / Engine.refreshRate : -1);
 
@@ -873,11 +870,11 @@ void ReadUserdata()
         return;
 
     int buf = 0;
-    for (int a = 0; a < ACHIEVEMENT_MAX; ++a) {
+    for (int a = 0; a < ACHIEVEMENT_COUNT; ++a) {
         fRead(&buf, 4, 1, userFile);
         achievements[a].status = buf;
     }
-    for (int l = 0; l < LEADERBOARD_MAX; ++l) {
+    for (int l = 0; l < LEADERBOARD_COUNT; ++l) {
         fRead(&buf, 4, 1, userFile);
         leaderboards[l].score = buf;
         if (!leaderboards[l].score)
@@ -928,8 +925,8 @@ void WriteUserdata()
     if (!userFile)
         return;
 
-    for (int a = 0; a < ACHIEVEMENT_MAX; ++a) fWrite(&achievements[a].status, 4, 1, userFile);
-    for (int l = 0; l < LEADERBOARD_MAX; ++l) fWrite(&leaderboards[l].score, 4, 1, userFile);
+    for (int a = 0; a < ACHIEVEMENT_COUNT; ++a) fWrite(&achievements[a].status, 4, 1, userFile);
+    for (int l = 0; l < LEADERBOARD_COUNT; ++l) fWrite(&leaderboards[l].score, 4, 1, userFile);
 
     fClose(userFile);
 
@@ -941,11 +938,11 @@ void WriteUserdata()
 
 void AwardAchievement(int id, int status)
 {
-    if (id < 0 || id >= ACHIEVEMENT_MAX)
+    if (id < 0 || id >= ACHIEVEMENT_COUNT)
         return;
 
     if (status == 100 && status != achievements[id].status)
-        printLog("Achieved achievement: %s (%d)!", achievements[id].name, status);
+        PrintLog("Achieved achievement: %s (%d)!", achievements[id].name, status);
 
     achievements[id].status = status;
 
@@ -1029,12 +1026,12 @@ int SetLeaderboard(int *leaderboardID, int *score)
         // 22 = TotalScore (S2)
 #if !RETRO_USE_ORIGINAL_CODE
         if (*score < leaderboards[*leaderboardID].score) {
-            printLog("Set leaderboard (%d) value to %d", *leaderboardID, score);
+            PrintLog("Set leaderboard (%d) value to %d", *leaderboardID, score);
             leaderboards[*leaderboardID].score = *score;
             WriteUserdata();
         }
         else {
-            printLog("Attempted to set leaderboard (%d) value to %d... but score was already %d!", *leaderboardID, *score,
+            PrintLog("Attempted to set leaderboard (%d) value to %d... but score was already %d!", *leaderboardID, *score,
                      leaderboards[*leaderboardID].score);
         }
 #endif
@@ -1045,13 +1042,13 @@ int SetLeaderboard(int *leaderboardID, int *score)
 void ShowLeaderboardsScreen()
 {
     /*TODO*/
-    printLog("we're showing the leaderboards screen");
+    PrintLog("we're showing the leaderboards screen");
 }
 
 bool disableFocusPause_Store = false;
 void Connect2PVS(int *gameLength, int *itemMode)
 {
-    printLog("Attempting to connect to 2P game (%d) (%d)", *gameLength, *itemMode);
+    PrintLog("Attempting to connect to 2P game (%d) (%d)", *gameLength, *itemMode);
 
     multiplayerDataIN.type = 0;
     matchValueData[0]      = 0;
@@ -1069,21 +1066,21 @@ void Connect2PVS(int *gameLength, int *itemMode)
 #if RETRO_USE_NETWORKING
         disableFocusPause_Store = disableFocusPause;
         disableFocusPause       = 3;
-        runNetwork();
+        RunNetwork();
 #endif
     }
 }
 void Disconnect2PVS()
 {
-    printLog("Attempting to disconnect from 2P game");
+    PrintLog("Attempting to disconnect from 2P game");
 
     if (Engine.onlineActive) {
 #if RETRO_USE_NETWORKING
         disableFocusPause = disableFocusPause_Store;
         // Engine.devMenu    = vsPlayerID;
         vsPlaying = false;
-        disconnectNetwork();
-        initNetwork();
+        DisconnectNetwork();
+        InitNetwork();
 #endif
     }
 }
@@ -1094,7 +1091,7 @@ void SendEntity(int *entityID, int *verify)
         memcpy(multiplayerDataOUT.data, &objectEntityList[*entityID], sizeof(Entity));
         if (Engine.onlineActive) {
 #if RETRO_USE_NETWORKING
-            sendData(*verify);
+            SendData(*verify);
 #endif
         }
     }
@@ -1102,20 +1099,20 @@ void SendEntity(int *entityID, int *verify)
 }
 void SendValue(int *value, int *verify)
 {
-    // printLog("Attempting to send value (%d) (%d)", *dataSlot, *value);
+    // PrintLog("Attempting to send value (%d) (%d)", *dataSlot, *value);
 
     multiplayerDataOUT.type    = 0;
     multiplayerDataOUT.data[0] = *value;
     if (Engine.onlineActive) {
 #if RETRO_USE_NETWORKING
-        sendData(*verify);
+        SendData(*verify);
 #endif
     }
 }
 bool receiveReady = false;
 void ReceiveEntity(int *entityID, int *incrementPos)
 {
-    // printLog("Attempting to receive entity (%d) (%d)", *clearOnReceive, *entityID);
+    // PrintLog("Attempting to receive entity (%d) (%d)", *clearOnReceive, *entityID);
 
     if (Engine.onlineActive && receiveReady) {
         // receiveReady = false;
@@ -1132,7 +1129,7 @@ void ReceiveEntity(int *entityID, int *incrementPos)
 }
 void ReceiveValue(int *value, int *incrementPos)
 {
-    // printLog("Attempting to receive value (%d) (%d)", *incrementPos, *value);
+    // PrintLog("Attempting to receive value (%d) (%d)", *incrementPos, *value);
 
     if (Engine.onlineActive && receiveReady) {
         // receiveReady = false;
@@ -1149,19 +1146,19 @@ void ReceiveValue(int *value, int *incrementPos)
 }
 void TransmitGlobal(int *globalValue, const char *globalName)
 {
-    printLog("Attempting to transmit global (%s) (%d)", globalName, *globalValue);
+    PrintLog("Attempting to transmit global (%s) (%d)", globalName, *globalValue);
 
     multiplayerDataOUT.type    = 2;
     multiplayerDataOUT.data[0] = GetGlobalVariableID(globalName);
     multiplayerDataOUT.data[1] = *globalValue;
     if (Engine.onlineActive) {
 #if RETRO_USE_NETWORKING
-        sendData();
+        SendData();
 #endif
     }
 }
 
-void receive2PVSData(MultiplayerData *data)
+void Receive2PVSData(MultiplayerData *data)
 {
     receiveReady = true;
     switch (data->type) {
@@ -1174,7 +1171,7 @@ void receive2PVSData(MultiplayerData *data)
     }
 }
 
-void receive2PVSMatchCode(int code)
+void Receive2PVSMatchCode(int code)
 {
     receiveReady = true;
     code &= 0x00000FF0;
@@ -1194,7 +1191,7 @@ void receive2PVSMatchCode(int code)
 #endif
 }
 
-void ShowPromoPopup(int *id, const char *popupName) { printLog("Attempting to show promo popup: \"%s\" (%d)", popupName, id ? *id : 0); }
+void ShowPromoPopup(int *id, const char *popupName) { PrintLog("Attempting to show promo popup: \"%s\" (%d)", popupName, id ? *id : 0); }
 void ShowSegaIDPopup()
 {
     // nothing here, its just all to a java method of the same name
@@ -1206,9 +1203,9 @@ void ShowOnlineSignIn()
 void ShowWebsite(int websiteID)
 {
     switch (websiteID) {
-        default: printLog("Showing unknown website: (%d)", websiteID); break;
-        case 0: printLog("Showing website: \"%s\" (%d)", "http://www.sega.com/mprivacy", websiteID); break;
-        case 1: printLog("Showing website: \"%s\" (%d)", "http://www.sega.com/legal", websiteID); break;
+        default: PrintLog("Showing unknown website: (%d)", websiteID); break;
+        case 0: PrintLog("Showing website: \"%s\" (%d)", "http://www.sega.com/mprivacy", websiteID); break;
+        case 1: PrintLog("Showing website: \"%s\" (%d)", "http://www.sega.com/legal", websiteID); break;
     }
 }
 
@@ -1238,7 +1235,7 @@ void SetScreenWidth(int *width, int *unused)
     displaySettings.width   = SCREEN_XSIZE_CONFIG * Engine.windowScale;
     displaySettings.height  = SCREEN_YSIZE * Engine.windowScale;
     displaySettings.offsetX = 0;
-    setupViewport();
+    SetupViewport();
 #endif
 }
 void SetWindowScale(int *scale, int *unused)
@@ -1252,14 +1249,14 @@ void SetWindowScale(int *scale, int *unused)
     displaySettings.width   = SCREEN_XSIZE * Engine.windowScale;
     displaySettings.height  = SCREEN_YSIZE * Engine.windowScale;
     displaySettings.offsetX = 0;
-    setupViewport();
+    SetupViewport();
 #endif
 }
 void SetWindowFullScreen(int *fullscreen, int *unused)
 {
     Engine.isFullScreen    = *fullscreen;
     Engine.startFullScreen = *fullscreen;
-    setFullScreen(Engine.isFullScreen);
+    SetFullScreen(Engine.isFullScreen);
 }
 void SetWindowBorderless(int *borderless, int *unused)
 {
