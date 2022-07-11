@@ -766,7 +766,7 @@
 					"$(PROJECT_DIR)/dependencies/mac/libtheora/macosx",
 				);
 				HEADER_SEARCH_PATHS = (
-					"$(PROJECT_DIR)/dependencies/all/asio/asio/include",
+					"$(PROJECT_DIR)/dependencies/all/asio/include",
 					"$(PROJECT_DIR)/dependencies/all/tinyxml2",
 					"$(PROJECT_DIR)/dependencies/all/stb-image",
 					"$(PROJECT_DIR)/dependencies/mac/Ogg.framework/Headers/",
@@ -784,7 +784,7 @@
 				MACOSX_DEPLOYMENT_TARGET = 10.9;
 				"MACOSX_DEPLOYMENT_TARGET[arch=arm64]" = 11.0;
 				"MACOSX_DEPLOYMENT_TARGET[arch=arm64e]" = 11.0;
-				MARKETING_VERSION = 1.3.0;
+				MARKETING_VERSION = "1.3.0-ae69d5c";
 				"OTHER_LDFLAGS[arch=x86_64]" = "$(SRCROOT)/dependencies/mac/boost.framework/boost";
 				PRODUCT_BUNDLE_IDENTIFIER = Decomp.RSDKv4;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -810,7 +810,7 @@
 					"$(PROJECT_DIR)/dependencies/mac/libtheora/macosx",
 				);
 				HEADER_SEARCH_PATHS = (
-					"$(PROJECT_DIR)/dependencies/all/asio/asio/include",
+					"$(PROJECT_DIR)/dependencies/all/asio/include",
 					"$(PROJECT_DIR)/dependencies/all/tinyxml2",
 					"$(PROJECT_DIR)/dependencies/all/stb-image",
 					"$(PROJECT_DIR)/dependencies/mac/Ogg.framework/Headers/",
@@ -828,7 +828,7 @@
 				MACOSX_DEPLOYMENT_TARGET = 10.9;
 				"MACOSX_DEPLOYMENT_TARGET[arch=arm64]" = 11.0;
 				"MACOSX_DEPLOYMENT_TARGET[arch=arm64e]" = 11.0;
-				MARKETING_VERSION = 1.3.0;
+				MARKETING_VERSION = "1.3.0-ae69d5c";
 				"OTHER_LDFLAGS[arch=x86_64]" = "$(SRCROOT)/dependencies/mac/boost.framework/boost";
 				PRODUCT_BUNDLE_IDENTIFIER = Decomp.RSDKv4;
 				PRODUCT_NAME = "$(TARGET_NAME)";
