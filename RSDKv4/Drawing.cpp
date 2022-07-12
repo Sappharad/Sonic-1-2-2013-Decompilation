@@ -748,7 +748,12 @@ void SetupViewport()
     SetPerspectiveMatrix(90.0, 0.75, 1.0, 5000.0);
 
 #if RETRO_USING_OPENGL
+#if RETRO_PLATFORM == RETRO_OSX
+    float screenScale = getMacScreenScale();
+    glViewport(displaySettings.offsetX, 0, displaySettings.width * screenScale, displaySettings.height * screenScale);
+#else
     glViewport(displaySettings.offsetX, 0, displaySettings.width, displaySettings.height);
+#endif
 #endif
     int displayWidth = aspect * SCREEN_YSIZE;
     SetScreenSize(displayWidth, (displayWidth + 9) & -0x10);
