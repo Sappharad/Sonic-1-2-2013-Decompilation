@@ -1,5 +1,11 @@
 #include "RetroEngine.hpp"
 
+#if defined(_WIN32)
+#include <direct.h>
+#else
+#include <sys/stat.h>
+#endif
+
 #if !RETRO_USE_ORIGINAL_CODE
 bool usingCWD        = false;
 bool engineDebugMode = false;
@@ -12,32 +18,6 @@ bool engineDebugMode = false;
 float devMenuHoldTimer = 0.0f;
 
 RetroEngine Engine = RetroEngine();
-
-// Playtime stuff
-unsigned long long totalPlaytimeMs = 0; // accumulated ms across sessions
-void AddPlaytimeMilliseconds(unsigned int ms)
-{
-    totalPlaytimeMs += ms;
-}
-
-void GetTotalPlaytime(unsigned int *days, unsigned int *hours, unsigned int *minutes, unsigned int *seconds)
-{
-    constexpr unsigned long long SECONDS_PER_DAY = 86400ULL;    // 1 day = 86400 seconds
-    constexpr unsigned long long SECONDS_PER_HOUR = 3600ULL;    // 1 hour = 3600 seconds
-    constexpr unsigned long long SECONDS_PER_MINUTE = 60ULL;    // 1 minutes = 60 seconds
-
-    unsigned long long totalSeconds = totalPlaytimeMs / 1000ULL;
-    unsigned long long remaining = totalSeconds % SECONDS_PER_DAY;
-
-    if (days)
-        *days = (unsigned int)(totalSeconds / SECONDS_PER_DAY);
-    if (hours)
-        *hours = (unsigned int)(remaining / SECONDS_PER_HOUR);
-    if (minutes)
-        *minutes = (unsigned int)((remaining % SECONDS_PER_HOUR) / SECONDS_PER_MINUTE);
-    if (seconds)
-        *seconds = (unsigned int)(remaining % SECONDS_PER_MINUTE);
-}
 
 #if !RETRO_USE_ORIGINAL_CODE
 inline int GetLowerRate(int intendRate, int targetRate)
@@ -1657,8 +1637,34 @@ bool RetroEngine::LoadGameConfig(const char *filePath)
     return loaded;
 }
 
-static bool cursorHiddenByInput = false;
+// Playtime
+unsigned long long totalPlaytimeMs = 0;
+void AddPlaytimeMilliseconds(unsigned int ms)
+{
+    totalPlaytimeMs += ms;
+}
 
+void GetTotalPlaytime(unsigned int *days, unsigned int *hours, unsigned int *minutes, unsigned int *seconds)
+{
+    constexpr unsigned long long SECONDS_PER_DAY = 86400ULL;    // 1 day = 86400 seconds
+    constexpr unsigned long long SECONDS_PER_HOUR = 3600ULL;    // 1 hour = 3600 seconds
+    constexpr unsigned long long SECONDS_PER_MINUTE = 60ULL;    // 1 minutes = 60 seconds
+
+    unsigned long long totalSeconds = totalPlaytimeMs / 1000ULL;
+    unsigned long long remaining = totalSeconds % SECONDS_PER_DAY;
+
+    if (days)
+        *days = (unsigned int)(totalSeconds / SECONDS_PER_DAY);
+    if (hours)
+        *hours = (unsigned int)(remaining / SECONDS_PER_HOUR);
+    if (minutes)
+        *minutes = (unsigned int)((remaining % SECONDS_PER_HOUR) / SECONDS_PER_MINUTE);
+    if (seconds)
+        *seconds = (unsigned int)(remaining % SECONDS_PER_MINUTE);
+}
+
+// Cursor
+static bool cursorHiddenByInput = false;
 void UpdateCursorVisibility(const SDL_Event* event)
 {
     // For Five Nights at Team Forever, always hide the cursor
@@ -1685,4 +1691,48 @@ void UpdateCursorVisibility(const SDL_Event* event)
     if (cursorHiddenByInput) {
         SDL_ShowCursor(SDL_DISABLE);
     }
+}
+
+// Screenshots
+void TakeScreenshot()
+{
+// TO-DO: OpenGL version and potentially debugging in the log
+    // Set-up the "Screenshots" folder
+    char directory[512];
+    size_t basePathLength = strlen(gamePath);
+    const char *separator = basePathLength && gamePath[basePathLength - 1] != '/' && gamePath[basePathLength - 1] != '\\' ? "/" : "";
+    snprintf(directory, sizeof(directory), "%s%sScreenshots", gamePath, separator);
+
+#if defined(_WIN32)
+    int dirResult = _mkdir(directory);
+#else
+    int dirResult = mkdir(directory, 0777);
+#endif
+
+#if RETRO_USING_SDL2
+    // Get the size of the current window
+    SDL_Renderer *renderer = SDL_GetRenderer(Engine.window);
+    int width;
+    int height;
+    SDL_GetRendererOutputSize(renderer, &width, &height);
+
+    // Read the pixels on the window
+    SDL_Surface *screenshot = SDL_CreateRGBSurface(0, width, height, 32, 0x00ff0000, 0x0000ff00, 0x000000ff, 0xff000000);
+    SDL_RenderReadPixels(renderer, NULL, screenshot->format->format, screenshot->pixels, screenshot->pitch);
+
+    // Get current time
+    time_t now = time(nullptr);
+    tm *localTime = localtime(&now);
+    char timestamp[32];
+    strftime(timestamp, sizeof(timestamp), "%Y-%m-%d_%H-%M-%S", localTime);
+
+    // Set-up the file itself along with the directory and name
+    char filename[560];
+    snprintf(filename, sizeof(filename), "%s/%s.bmp", directory, timestamp);
+
+    // Take the screenshot!
+    SDL_SaveBMP(screenshot, filename);
+
+    SDL_FreeSurface(screenshot);
+#endif
 }

@@ -825,6 +825,9 @@ const FunctionInfo functions[] = {
     FunctionInfo("CalculateToTimeValue", 3),        // Mins, Seconds, Milliseconds
     FunctionInfo("CalculateFromTimeValue", 4),      // Time value, stored minutes, stored seconds, stored milliseconds
     FunctionInfo("CalculatePercentage", 2),         // Progress value, total value
+
+    // Misc
+    FunctionInfo("TakeScreenshot", 0),
 };
 
 #if RETRO_USE_COMPILER
@@ -1707,6 +1710,9 @@ enum ScrFunc {
     FUNC_CALCULATETOTIMEVALUE,
     FUNC_CALCULATEFROMTIMEVALUE,
     FUNC_CALCULATEPERCENTAGE,
+
+    // Misc
+    FUNC_TAKESCREENSHOT,
 
     // The End
     FUNC_MAX_CNT
@@ -8765,6 +8771,12 @@ void ProcessScript(int scriptCodeStart, int jumpTableStart, byte scriptEvent)
                 currentValue *= 100;
                 currentValue /= totalValue;
                 scriptEng.checkResult = currentValue;
+                break;
+            }
+
+            // Misc
+            case FUNC_TAKESCREENSHOT: {
+                TakeScreenshot();
                 break;
             }
         }
