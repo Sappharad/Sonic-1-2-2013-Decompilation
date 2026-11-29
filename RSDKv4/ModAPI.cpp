@@ -22,7 +22,8 @@ bool modUseSteam = false;
 char modTypeNames[OBJECT_COUNT][0x40];
 char modScriptPaths[OBJECT_COUNT][0x40];
 byte modScriptFlags[OBJECT_COUNT];
-byte modObjCount = 0;
+byte modObjCount      = 0;
+byte modObjCountStore = 0;
 
 #include <filesystem>
 #include <locale>
@@ -710,6 +711,18 @@ void GetModVersion(int *textMenu, int *highlight, uint *id, int *unused)
     AddTextMenuEntry(menu, modList[*id].version.c_str());
 }
 
+void GetModID(int *unused, const char *modFolder)
+{
+    for (int n = 0; n < (int)modList.size(); ++n) {
+        if (modList[n].folder == modFolder) {
+            scriptEng.checkResult = n;
+            return;
+        }
+    }
+
+    scriptEng.checkResult = -1;
+}
+
 void GetModActive(uint *id, int *unused)
 {
     scriptEng.checkResult = false;
@@ -743,18 +756,6 @@ void MoveMod(uint *id, int *up)
     ModInfo swap       = modList[preOption];
     modList[preOption] = modList[option];
     modList[option]    = swap;
-}
-
-void GetModID(int *unused, const char *modName)
-{
-	scriptEng.checkResult = -1;
-
-	for (int n = 0; n < (int)modList.size(); ++n) {
-		if (modList[n].name == modName) {
-			scriptEng.checkResult = n;
-			return;
-		}
-	}
 }
 
 void GetModAuthorURL(int *textMenu, int *highlight, uint *id, int *unused)
