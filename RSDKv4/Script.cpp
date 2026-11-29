@@ -795,13 +795,14 @@ const FunctionInfo functions[] = {
     FunctionInfo("DrawNumbersFX", 8),
     FunctionInfo("DrawActNameFX", 8),
     FunctionInfo("DrawMenuFX", 4),
-    FunctionInfo("SetClassicFade", 4), // alias of SetClassicFadeOut
+    FunctionInfo("DrawRectInk", 9),         // same as DrawRect, but adds support for ink effcts after alpha
+    FunctionInfo("SetClassicFade", 4),      // alias of SetClassicFadeOut
     FunctionInfo("SetClassicFadeOut", 4),
     FunctionInfo("SetClassicFadeIn", 4),
-    FunctionInfo("ClassicTint", 8),    // alias of DrawClassicFadeOut
+    FunctionInfo("ClassicTint", 8),         // alias of DrawClassicFadeOut
     FunctionInfo("DrawClassicFadeOut", 8),
     FunctionInfo("DrawClassicFadeIn", 8),
-    FunctionInfo("SetTintTable", 7), // one more parameter than v2 for the palette bank ID
+    FunctionInfo("SetTintTable", 7),        // one more parameter than v2 for the palette bank ID
 
     // Video
     FunctionInfo("LoadVideo", 2),
@@ -1680,6 +1681,7 @@ enum ScrFunc {
     FUNC_DRAWNUMBERSFX,
     FUNC_DRAWACTNAMEFX,
     FUNC_DRAWMENUFX,
+    FUNC_DRAWRECTINK,
     FUNC_SETCLASSICFADE,
     FUNC_SETCLASSICFADEOUT,
     FUNC_SETCLASSICFADEIN,
@@ -8604,6 +8606,13 @@ void ProcessScript(int scriptCodeStart, int jumpTableStart, byte scriptEvent)
                 
                 // Menu, X, Y, Direction, Scale X, Scale Y, Rotation, Alpha, Effect
                 DrawTextMenuFX(&gameMenu[scriptEng.operands[0]], scriptEng.operands[1], scriptEng.operands[2], scriptEng.operands[3], scriptEng.operands[4], scriptEng.operands[5], scriptEng.operands[6], scriptEng.operands[7], scriptEng.operands[8]);
+                break;
+            }
+            case FUNC_DRAWRECTINK: {
+                opcodeSize = 0;
+                // X, Y, Width, Height, Colour R, Colour G, Colour B, Alpha, Ink Effect
+                DrawRectangleInk(scriptEng.operands[0], scriptEng.operands[1], scriptEng.operands[2], scriptEng.operands[3], scriptEng.operands[4],
+                              scriptEng.operands[5], scriptEng.operands[6], scriptEng.operands[7], scriptEng.operands[8]);
                 break;
             }
             case FUNC_SETCLASSICFADE:

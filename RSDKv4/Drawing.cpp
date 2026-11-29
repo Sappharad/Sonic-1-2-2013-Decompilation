@@ -3388,6 +3388,101 @@ void DrawRectangle(int XPos, int YPos, int width, int height, int R, int G, int 
 #endif
 }
 
+void DrawRectangleInk(int XPos, int YPos, int width, int height, int R, int G, int B, int A, int ink)
+{
+    if (A < 0)
+        A = 0;
+    if (A > 0xFF)
+        A = 0xFF;
+#if RETRO_SOFTWARE_RENDER
+    if (width + XPos > GFX_LINESIZE)
+        width = GFX_LINESIZE - XPos;
+    if (XPos < 0) {
+        width += XPos;
+        XPos = 0;
+    }
+
+    if (height + YPos > SCREEN_YSIZE)
+        height = SCREEN_YSIZE - YPos;
+    if (YPos < 0) {
+        height += YPos;
+        YPos = 0;
+    }
+    if (width <= 0 || height <= 0)
+        return;
+
+    if ((ink == INK_ALPHA || ink == INK_ADD || ink == INK_SUB) && A == 0)
+        return;
+
+    int pitch              = GFX_LINESIZE - width;
+    ushort *frameBufferPtr = &Engine.frameBuffer[XPos + GFX_LINESIZE * YPos];
+    ushort clr             = PACK_RGB888(R, G, B);
+    int h = height;
+    while (h--) {
+        int w = width;
+        while (w--) {
+            ushort dst = *frameBufferPtr;
+
+            switch (ink) {
+                case INK_NONE:
+                    *frameBufferPtr = clr;
+                    break;
+
+                case INK_BLEND:
+                    *frameBufferPtr = ((clr & 0xF7DE) >> 1) + ((dst & 0xF7DE) >> 1);
+                    break;
+
+                case INK_ALPHA: {
+                    if (A == 0xFF) {
+                        *frameBufferPtr = clr;
+                        break;
+                    }
+
+                    int red = (((dst & 0xF800) >> 11) * (0x100 - A) + ((clr & 0xF800) >> 11) * A) >> 8;
+                    int green = (((dst & 0x07E0) >> 5) * (0x100 - A) + ((clr & 0x07E0) >> 5) * A) >> 8;
+                    int blue = ((dst & 0x001F) * (0x100 - A) + (clr & 0x001F) * A) >> 8;
+
+                    *frameBufferPtr = (red << 11) | (green << 5) | blue;
+                    break;
+                }
+
+                case INK_ADD: {
+                    int red = ((dst & 0xF800) >> 11) + (((clr & 0xF800) >> 11) * A >> 8);
+                    int green = ((dst & 0x07E0) >> 5) + (((clr & 0x07E0) >> 5) * A >> 8);
+                    int blue = (dst & 0x001F) + ((clr & 0x001F) * A >> 8);
+
+                    if (red > 31) red = 31;
+                    if (green > 63) green = 63;
+                    if (blue > 31) blue = 31;
+
+                    *frameBufferPtr = (red << 11) | (green << 5) | blue;
+                    break;
+                }
+
+                case INK_SUB: {
+                    int red = ((dst & 0xF800) >> 11) - ((31 - ((clr & 0xF800) >> 11)) * A >> 8);
+                    int green = ((dst & 0x07E0) >> 5) - ((63 - ((clr & 0x07E0) >> 5)) * A >> 8);
+                    int blue = (dst & 0x001F) - ((31 - (clr & 0x001F)) * A >> 8);
+
+                    if (red < 0) red = 0;
+                    if (green < 0) green = 0;
+                    if (blue < 0) blue = 0;
+
+                    *frameBufferPtr = (red << 11) | (green << 5) | blue;
+                    break;
+                }
+
+                default:
+                    break;
+            }
+
+            ++frameBufferPtr;
+        }
+        frameBufferPtr += pitch;
+    }
+#endif
+}
+
 void SetFadeHQ(int R, int G, int B, int A)
 {
 #if RETRO_SOFTWARE_RENDER

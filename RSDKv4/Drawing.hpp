@@ -135,6 +135,7 @@ void Draw3DSkyLayer(int layerID);
 
 // Shape Drawing
 void DrawRectangle(int XPos, int YPos, int width, int height, int R, int G, int B, int A);
+void DrawRectangleInk(int XPos, int YPos, int width, int height, int R, int G, int B, int A, int ink);
 void DrawClassicFadeOut(int XPos, int YPos, int width, int height, int R, int G, int B, int A);
 void DrawClassicFadeIn(int XPos, int YPos, int width, int height, int R, int G, int B, int A);
 void SetFadeHQ(int R, int G, int B, int A);
