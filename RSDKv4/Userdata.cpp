@@ -7,6 +7,10 @@ long pathconf (const char *__path, int __name) {
 }
 #endif
 
+#if RETRO_PLATFORM == RETRO_OSX
+#include "cocoaHelpers.hpp"
+#endif
+
 #if RETRO_CHECKUPDATE
 #include <curl/curl.h>
 #include <cstring>
@@ -281,10 +285,10 @@ void InitUserdata()
 #endif
 
 #if RETRO_PLATFORM == RETRO_OSX
-    char macBuffer[0x100];
+    char macBuffer[0x400];
     getResourcesPath(macBuffer, sizeof(macBuffer));
-    snprintf(gamePath, sizeof(macBuffer), "%s/", macBuffer);
-    snprintf(modsPath, sizeof(macBuffer), "%s/", macBuffer);
+    snprintf(gamePath, sizeof(macBuffer), "%s", macBuffer);
+    snprintf(modsPath, sizeof(macBuffer), "%s", macBuffer);
     
     mkdir(gamePath, 0777);
 #elif RETRO_PLATFORM == RETRO_ANDROID
