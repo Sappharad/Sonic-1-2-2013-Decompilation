@@ -75,7 +75,7 @@ void InitMods()
     sprintf(savePath, "");
 
     char modBuf[0x100];
-    sprintf(modBuf, "%smods", modsPath);
+    sprintf(modBuf, "%s/mods", modsPath);
 
     fs::path modPath = resolvePath(modBuf);
 
@@ -318,7 +318,7 @@ void ScanModFolder(ModInfo *info)
         return;
 
     char modBuf[0x100];
-    sprintf(modBuf, "%smods", modsPath);
+    sprintf(modBuf, "%s/mods", modsPath);
 
     fs::path modPath = resolvePath(modBuf);
 
@@ -474,7 +474,7 @@ void ScanModFolder(ModInfo *info)
 void SaveMods()
 {
     char modBuf[0x100];
-    sprintf(modBuf, "%smods", modsPath);
+    sprintf(modBuf, "%s/mods", modsPath);
     fs::path modPath = resolvePath(modBuf);
 
     if (fs::exists(modPath) && fs::is_directory(modPath)) {
